@@ -6,6 +6,8 @@ import { ObsidianVaultGateway } from './adapters/ObsidianVaultGateway';
 import { PluginDetector, TEMPLATER_ID } from './adapters/PluginDetector';
 import { SystemClock } from './adapters/SystemClock';
 import { TemplaterEngine } from './adapters/TemplaterEngine';
+import { EditLock } from './commands/EditLock';
+import { EntityTypeEditing } from './commands/EntityTypeEditing';
 import { CommandRegistry } from './commands/CommandRegistry';
 import type { CommandContext } from './commands/CommandContext';
 import { createDefaultPropertyTypes } from './domain/properties/defaultPropertyTypes';
@@ -20,10 +22,13 @@ import { MigrationBackup } from './services/migration/MigrationBackup';
 import { MigrationRunner } from './services/migration/MigrationRunner';
 import { UndoLog } from './services/migration/UndoLog';
 import { SchemaChangeAutomation } from './services/SchemaChangeAutomation';
+import { SchemaPorter } from './services/SchemaPorter';
 import { SchemaRegistry } from './services/SchemaRegistry';
 import { SchemaStore } from './services/SchemaStore';
 import { TemplateSync } from './services/TemplateSync';
 import { ObsidianDialogs } from './ui/ObsidianDialogs';
+import type { EntityTypesSource } from './ui/settings/EntityTypesSection';
+import { SchemaPortFlow, type SchemaPortActions } from './ui/settings/SchemaPortFlow';
 import type { StatusSource } from './ui/settings/StatusSection';
 
 export interface Composition {
@@ -31,6 +36,11 @@ export interface Composition {
 	readonly automation: SchemaChangeAutomation;
 	/** What the settings tab shows about the running plugin. */
 	readonly status: StatusSource;
+	/** The entity type list and edit action for the settings tab. */
+	readonly entityTypes: EntityTypesSource;
+	/** Schema export and import for the settings tab. */
+	readonly schemaPort: SchemaPortActions;
+	readonly confirm: (message: string) => Promise<boolean>;
 	/** Reads the schema files and fills the registry. */
 	readonly loadTypes: () => Promise<void>;
 }
@@ -78,7 +88,7 @@ export function compose(app: App, settings: () => SchemaManagerSettings): Compos
 		propertyTypes,
 		find: (typeId, query) => repository.find(typeId, query),
 		list: (typeId) => repository.list(typeId),
-		targets: () => schemas.list().map((type) => ({ id: type.id, name: type.name })),
+		targets: () => schemas.list().map((type) => ({ id: type.id, name: type.name, folder: type.folder })),
 		newId: () => `p${Date.now().toString(36)}${(counter++).toString(36)}`,
 		removedPolicy: () => settings().removedPropertyPolicy,
 	});
@@ -135,9 +145,36 @@ export function compose(app: App, settings: () => SchemaManagerSettings): Compos
 		regenerateBasesOnChange: settings().regenerateBasesOnChange,
 	}));
 
+	const lock = EditLock.for(context);
+	const schemaPort = new SchemaPortFlow({
+		porter: new SchemaPorter(schemaStore, schemas),
+		typeCount: () => schemas.list().length,
+		copy: (text) => navigator.clipboard.writeText(text),
+		textArea: dialogs.textArea,
+		confirm: context.confirm,
+		notifier,
+		exclusive: (work) => lock.run(context, work),
+	});
+	const entityTypes: EntityTypesSource = {
+		rows: () =>
+			schemas.list().map((type) => ({
+				id: type.id,
+				name: type.name,
+				folder: type.folder,
+				propertyCount: type.schema.properties.length,
+			})),
+		edit: async (id) => {
+			const type = schemas.get(id);
+			if (type) await lock.run(context, () => new EntityTypeEditing(context).edit(type));
+		},
+	};
+
 	return {
 		commands: new CommandRegistry(context),
 		automation,
+		entityTypes,
+		schemaPort,
+		confirm: context.confirm,
 		status: { typeCount: () => schemas.list().length, templaterEnabled: () => detector.isEnabled(TEMPLATER_ID) },
 		loadTypes: async () => {
 			schemas.load(await schemaStore.loadAll());

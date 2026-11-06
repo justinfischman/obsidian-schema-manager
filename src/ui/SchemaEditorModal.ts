@@ -3,16 +3,20 @@ import { EntityType } from '../domain/EntityType';
 import type { PropertyDefinition } from '../domain/PropertyDefinition';
 import type { PropertyTypeRegistry } from '../domain/properties/PropertyTypeRegistry';
 import type { SchemaEditorDialog } from './contracts';
+import { FolderSuggest } from './FolderSuggest';
+import { FolderField } from './state/FolderField';
 import { SchemaDraft } from './state/SchemaDraft';
 
 export interface SchemaEditorTarget {
 	readonly id: string;
 	readonly name: string;
+	readonly folder: string;
 }
 
 /** Edits an entity type's properties. Saving and migrating stay with the caller. Use once per `edit` call. */
 export class SchemaEditorModal extends Modal implements SchemaEditorDialog {
 	private draft: SchemaDraft | undefined;
+	private folder: FolderField | undefined;
 	private type: EntityType | undefined;
 	private showProblems = false;
 	private result: EntityType | undefined;
@@ -31,6 +35,10 @@ export class SchemaEditorModal extends Modal implements SchemaEditorDialog {
 	edit(type: EntityType): Promise<EntityType | undefined> {
 		this.type = type;
 		this.draft = new SchemaDraft(type.schema, this.newId);
+		this.folder = new FolderField(
+			type.folder,
+			this.targets.filter((target) => target.id !== type.id),
+		);
 		return new Promise((resolve) => {
 			this.settle = resolve;
 			this.open();
@@ -47,14 +55,17 @@ export class SchemaEditorModal extends Modal implements SchemaEditorDialog {
 	}
 
 	private render(): void {
-		const { draft, type } = this;
-		if (!draft || !type) return;
+		const { draft, type, folder } = this;
+		if (!draft || !type || !folder) return;
 		const { contentEl } = this;
 		contentEl.empty();
 		contentEl.createEl('h3', { text: `Edit ${type.name} properties` });
 		if (this.showProblems) {
 			for (const problem of draft.problems()) contentEl.createDiv({ cls: 'schema-manager-field-error', text: problem.message });
+			const folderProblem = folder.problem();
+			if (folderProblem !== undefined) contentEl.createDiv({ cls: 'schema-manager-field-error', text: folderProblem });
 		}
+		this.renderFolder(contentEl, folder);
 		for (const property of draft.properties()) this.renderProperty(contentEl, draft, property);
 
 		const footer = contentEl.createDiv({ cls: 'modal-button-container' });
@@ -64,8 +75,18 @@ export class SchemaEditorModal extends Modal implements SchemaEditorDialog {
 			draft.add({ key: '', label: '', typeId });
 			this.render();
 		});
-		new ButtonComponent(footer).setButtonText('Save').setCta().onClick(() => this.save(draft, type));
+		new ButtonComponent(footer).setButtonText('Save').setCta().onClick(() => this.save(draft, folder, type));
 		new ButtonComponent(footer).setButtonText('Cancel').onClick(() => this.close());
+	}
+
+	private renderFolder(parent: HTMLElement, folder: FolderField): void {
+		new Setting(parent)
+			.setName('Folder')
+			.setDesc('Where new notes of this type are created. Existing notes are not moved.')
+			.addText((text) => {
+				text.setValue(folder.value).onChange((v) => folder.set(v));
+				new FolderSuggest(this.app, text.inputEl, (path) => folder.set(path));
+			});
 	}
 
 	private renderProperty(parent: HTMLElement, draft: SchemaDraft, property: PropertyDefinition): void {
@@ -129,8 +150,8 @@ export class SchemaEditorModal extends Modal implements SchemaEditorDialog {
 		}
 	}
 
-	private save(draft: SchemaDraft, type: EntityType): void {
-		if (!draft.isValid()) {
+	private save(draft: SchemaDraft, folder: FolderField, type: EntityType): void {
+		if (!draft.isValid() || folder.problem() !== undefined) {
 			this.showProblems = true;
 			this.render();
 			return;
@@ -139,7 +160,7 @@ export class SchemaEditorModal extends Modal implements SchemaEditorDialog {
 			id: type.id,
 			name: type.name,
 			icon: type.icon,
-			folder: type.folder,
+			folder: folder.value,
 			schema: draft.toSchema(),
 			templatePath: type.templatePath,
 			basePath: type.basePath,

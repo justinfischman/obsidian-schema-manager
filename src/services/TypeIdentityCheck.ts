@@ -11,6 +11,19 @@ function overlaps(a: string, b: string): boolean {
 	return a === b || a.startsWith(`${b}/`) || b.startsWith(`${a}/`);
 }
 
+/** Returns a message when `folder` is empty or overlaps the folder of one of `others`. */
+export function folderOverlapProblem(
+	folder: string,
+	others: readonly { readonly name: string; readonly folder: string }[],
+): string | undefined {
+	const base = folderBase(folder);
+	if (base === '') return 'The entity type needs a folder';
+	for (const other of others) {
+		if (overlaps(base, folderBase(other.folder))) return `The folder ${folder} overlaps the folder of ${other.name}`;
+	}
+	return undefined;
+}
+
 /**
  * Checks id, name and folder of a type from the schema editor against the other registered types.
  * Returns a message for the first problem, or undefined when the identity is acceptable.

@@ -6,7 +6,7 @@ import type { MigrationPlan } from '../services/migration/types';
 import { folderProblem } from '../services/safePaths';
 import { MigrationInProgressError } from '../services/migration/types';
 import type { CommandContext } from './CommandContext';
-import { identityProblem } from './TypeIdentityCheck';
+import { identityProblem } from '../services/TypeIdentityCheck';
 
 /** Operations that change no note, so no migration is needed for them. */
 const NON_MIGRATING: ReadonlySet<DiffOperationKind> = new Set(['reorder', 'defaultChange']);

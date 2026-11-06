@@ -61,3 +61,14 @@ export interface PromptOptions {
 export interface PromptDialog {
 	prompt(title: string, options?: PromptOptions): Promise<string | undefined>;
 }
+
+export interface TextAreaOptions {
+	readonly description?: string;
+	readonly placeholder?: string;
+	readonly submitLabel?: string;
+}
+
+/** Asks for several lines of text. Resolves the entered text, or undefined when cancelled. */
+export interface TextAreaDialog {
+	prompt(title: string, options?: TextAreaOptions): Promise<string | undefined>;
+}

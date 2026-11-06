@@ -1,0 +1,37 @@
+import { AdvancedSection } from './AdvancedSection';
+import { BasesSection } from './BasesSection';
+import { EntityTypesSection, type EntityTypesSource } from './EntityTypesSection';
+import { GeneralSection } from './GeneralSection';
+import { LinksSection } from './LinksSection';
+import { SchemaChangesSection } from './SchemaChangesSection';
+import type { SchemaPortActions } from './SchemaPortFlow';
+import { SchemaPortSection } from './SchemaPortSection';
+import type { SettingsAccess, SettingsSection } from './SettingsSection';
+import { StatusSection, type StatusSource } from './StatusSection';
+import { TemplatesSection } from './TemplatesSection';
+
+export interface SettingsSectionDeps {
+	readonly settings: SettingsAccess;
+	readonly status: StatusSource;
+	readonly entityTypes: EntityTypesSource;
+	readonly schemaPort: SchemaPortActions;
+	readonly pluginVersion: string;
+	readonly confirm: (message: string) => Promise<boolean>;
+	/** Redraws the whole settings page. */
+	readonly refresh: () => void;
+}
+
+/** The sections of the settings page, top to bottom. */
+export function createSettingsSections(deps: SettingsSectionDeps): readonly SettingsSection[] {
+	return [
+		new StatusSection(deps.status),
+		new GeneralSection(deps.pluginVersion),
+		new EntityTypesSection(deps.entityTypes),
+		new SchemaChangesSection(deps.settings),
+		new TemplatesSection(deps.settings),
+		new BasesSection(deps.settings),
+		new LinksSection(deps.settings),
+		new SchemaPortSection(deps.schemaPort),
+		new AdvancedSection({ settings: deps.settings, confirm: deps.confirm, refresh: deps.refresh }),
+	];
+}

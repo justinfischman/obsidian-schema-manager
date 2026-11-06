@@ -81,3 +81,9 @@ If your plugin does not need CSS, delete this file.
 .is-hidden {
 	display: none;
 }
+
+.schema-manager-textarea {
+	width: 100%;
+	min-width: 20em;
+	font-family: var(--font-monospace);
+}

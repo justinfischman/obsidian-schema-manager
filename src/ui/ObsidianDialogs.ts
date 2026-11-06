@@ -14,7 +14,9 @@ import type {
 	MigrationPreviewDialog,
 	PromptDialog,
 	SchemaEditorDialog,
+	TextAreaDialog,
 } from './contracts';
+import type { SchemaEditorTarget } from './SchemaEditorModal';
 import type { PickerResult } from './state/PickerState';
 
 export type RemovedPolicySetting = 'keep' | 'delete' | 'ask';
@@ -25,7 +27,7 @@ export interface ObsidianDialogDeps {
 	readonly find: (typeId: string, query: string) => Promise<readonly EntityRef[]>;
 	readonly list: (typeId: string) => Promise<readonly EntityRef[]>;
 	/** Entity types an entity reference property may target. */
-	readonly targets: () => readonly { readonly id: string; readonly name: string }[];
+	readonly targets: () => readonly SchemaEditorTarget[];
 	readonly newId: () => string;
 	readonly removedPolicy: () => RemovedPolicySetting;
 }
@@ -78,6 +80,13 @@ export class ObsidianDialogs {
 		prompt: async (title, options) => {
 			const { PromptModal } = await import('./PromptModal');
 			return new PromptModal(this.deps.app).prompt(title, options);
+		},
+	};
+
+	readonly textArea: TextAreaDialog = {
+		prompt: async (title, options) => {
+			const { TextAreaModal } = await import('./TextAreaModal');
+			return new TextAreaModal(this.deps.app).prompt(title, options);
 		},
 	};
 

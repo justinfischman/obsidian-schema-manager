@@ -60,16 +60,21 @@ export class SchemaStore {
 
 	/** Writes a schema file back from a snapshot and returns the restored type. */
 	async restore(snapshot: string): Promise<EntityType> {
+		const type = this.parseSnapshot(snapshot);
+		await this.save(type);
+		return type;
+	}
+
+	/** Validates schema file content (the output of `snapshot`) and returns the type. Writes nothing. */
+	parseSnapshot(snapshot: string): EntityType {
 		let id: unknown;
 		try {
 			id = (JSON.parse(snapshot) as { id?: unknown }).id;
 		} catch {
-			throw new Error('the saved schema snapshot is not valid JSON');
+			throw new Error('the schema is not valid JSON');
 		}
-		if (typeof id !== 'string' || !SAFE_ID.test(id)) throw new Error('the saved schema snapshot has an invalid id');
-		const type = this.parse(snapshot, this.pathFor(id));
-		await this.save(type);
-		return type;
+		if (typeof id !== 'string' || !SAFE_ID.test(id)) throw new Error('the schema has an invalid id');
+		return this.parse(snapshot, this.pathFor(id));
 	}
 
 	async save(type: EntityType): Promise<void> {
