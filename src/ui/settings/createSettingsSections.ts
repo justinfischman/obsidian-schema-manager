@@ -1,4 +1,5 @@
 import { AdvancedSection } from './AdvancedSection';
+import { AutomationSection } from './AutomationSection';
 import { BasesSection } from './BasesSection';
 import { EntityTypesSection, type EntityTypesSource } from './EntityTypesSection';
 import { GeneralSection } from './GeneralSection';
@@ -32,6 +33,7 @@ export function createSettingsSections(deps: SettingsSectionDeps): readonly Sett
 		new BasesSection(deps.settings),
 		new LinksSection(deps.settings),
 		new SchemaPortSection(deps.schemaPort),
+		new AutomationSection(deps.settings),
 		new AdvancedSection({ settings: deps.settings, confirm: deps.confirm, refresh: deps.refresh }),
 	];
 }
