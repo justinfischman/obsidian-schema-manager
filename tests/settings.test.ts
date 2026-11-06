@@ -15,6 +15,8 @@ describe('loadSettings', () => {
 			templateEngine: 'builtin',
 			linkStyle: 'path',
 			migrationBatchSize: 10,
+			syncTemplatesOnChange: false,
+			regenerateBasesOnChange: false,
 		};
 		expect(loadSettings(valid)).toEqual(valid);
 	});
@@ -28,6 +30,8 @@ describe('loadSettings', () => {
 			templateEngine: 3,
 			linkStyle: 'html',
 			migrationBatchSize: -2,
+			syncTemplatesOnChange: 'no',
+			regenerateBasesOnChange: 0,
 			linkStyleExtra: 1,
 		});
 		expect(result).toEqual(DEFAULT_SETTINGS);

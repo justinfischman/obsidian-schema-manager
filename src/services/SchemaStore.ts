@@ -48,13 +48,23 @@ export class SchemaStore {
 		return types;
 	}
 
+	/** Dry run of everything `save` checks, without writing. Throws when `save` would. */
+	async validateForSave(type: EntityType): Promise<void> {
+		await this.prepare(type);
+	}
+
 	async save(type: EntityType): Promise<void> {
+		const { path, content } = await this.prepare(type);
+		await this.files.write(path, content);
+	}
+
+	private async prepare(type: EntityType): Promise<{ path: string; content: string }> {
 		const path = this.pathFor(type.id);
 		this.assertKnownTypes(type);
 		assertSafeEntityType(type);
 		const content = serialize(type);
 		await this.assertReplaceable(path);
-		await this.files.write(path, content);
+		return { path, content };
 	}
 
 	async remove(id: string): Promise<void> {

@@ -39,7 +39,8 @@ export default defineConfig(({ mode }) => ({
 				...builtinModules,
 				...builtinModules.map((m) => `node:${m}`),
 			],
-			output: { exports: 'default' },
+			// Obsidian loads only main.js, so lazily imported modals must stay inside it.
+			output: { exports: 'default', inlineDynamicImports: true },
 		},
 	},
 	plugins: [copyToVault()],

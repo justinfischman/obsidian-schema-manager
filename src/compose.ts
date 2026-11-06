@@ -1,0 +1,141 @@
+import { parseYaml, type App } from 'obsidian';
+import { BuiltinTemplateEngine } from './adapters/BuiltinTemplateEngine';
+import { FlagChangeSuppressor } from './adapters/FlagChangeSuppressor';
+import { ObsidianNotifier } from './adapters/ObsidianNotifier';
+import { ObsidianVaultGateway } from './adapters/ObsidianVaultGateway';
+import { PluginDetector } from './adapters/PluginDetector';
+import { SystemClock } from './adapters/SystemClock';
+import { TemplaterEngine } from './adapters/TemplaterEngine';
+import { CommandRegistry } from './commands/CommandRegistry';
+import type { CommandContext } from './commands/CommandContext';
+import { createDefaultPropertyTypes } from './domain/properties/defaultPropertyTypes';
+import type { EntityType } from './domain/EntityType';
+import type { TemplateEngine } from './ports/TemplateEngine';
+import type { SchemaManagerSettings } from './settings';
+import { BaseGenerator } from './services/BaseGenerator';
+import { EntityRepository } from './services/EntityRepository';
+import { EventBus } from './services/EventBus';
+import { LinkInserter } from './services/LinkInserter';
+import { MigrationBackup } from './services/migration/MigrationBackup';
+import { MigrationRunner } from './services/migration/MigrationRunner';
+import { UndoLog } from './services/migration/UndoLog';
+import { SchemaChangeAutomation } from './services/SchemaChangeAutomation';
+import { SchemaRegistry } from './services/SchemaRegistry';
+import { SchemaStore } from './services/SchemaStore';
+import { TemplateSync } from './services/TemplateSync';
+import { ObsidianDialogs } from './ui/ObsidianDialogs';
+
+export interface Composition {
+	readonly commands: CommandRegistry;
+	readonly automation: SchemaChangeAutomation;
+	/** Reads the schema files and fills the registry. */
+	readonly loadTypes: () => Promise<void>;
+}
+
+/** Picks the template engine from the current setting each time it renders. */
+class ConfiguredTemplateEngine implements TemplateEngine {
+	constructor(
+		private readonly settings: () => SchemaManagerSettings,
+		private readonly builtin: TemplateEngine,
+		private readonly templater: TemplateEngine,
+	) {}
+
+	render(entityType: EntityType, name: string, template: string): Promise<string> {
+		const engine = this.settings().templateEngine === 'builtin' ? this.builtin : this.templater;
+		return engine.render(entityType, name, template);
+	}
+}
+
+/** Builds every service and adapter once. The only place that knows concrete classes. */
+export function compose(app: App, settings: () => SchemaManagerSettings): Composition {
+	const gateway = new ObsidianVaultGateway(app, (text) => parseYaml(text));
+	const notifier = new ObsidianNotifier();
+	const clock = new SystemClock();
+	const suppressor = new FlagChangeSuppressor();
+	const events = new EventBus();
+	const propertyTypes = createDefaultPropertyTypes();
+	const schemas = new SchemaRegistry(events);
+	const schemaStore = new SchemaStore(gateway.hiddenStore, propertyTypes, notifier);
+	const repository = new EntityRepository(gateway.reader, gateway.writer, gateway.frontmatter, schemas, propertyTypes);
+
+	const builtin = new BuiltinTemplateEngine(clock);
+	const templater = new TemplaterEngine(new PluginDetector(app), (path) => app.vault.getFileByPath(path), builtin, notifier);
+	const engine = new ConfiguredTemplateEngine(settings, builtin, templater);
+	const templateSync = new TemplateSync(gateway.reader, gateway.writer, engine);
+	const baseGenerator = new BaseGenerator(gateway.reader, gateway.writer, gateway.hiddenStore, settings().entityTypeKey);
+
+	const undoLog = new UndoLog(gateway.hiddenStore, clock);
+	const backup = new MigrationBackup(gateway.reader, gateway.hiddenStore);
+	const migrationRunner = new MigrationRunner(gateway.frontmatter, undoLog, suppressor, backup);
+
+	let counter = 0;
+	const dialogs = new ObsidianDialogs({
+		app,
+		propertyTypes,
+		find: (typeId, query) => repository.find(typeId, query),
+		list: (typeId) => repository.list(typeId),
+		targets: () => schemas.list().map((type) => ({ id: type.id, name: type.name })),
+		newId: () => `p${Date.now().toString(36)}${(counter++).toString(36)}`,
+		removedPolicy: () => settings().removedPropertyPolicy,
+	});
+
+	const context: CommandContext = {
+		schemas,
+		propertyTypes,
+		repository,
+		templateSync,
+		baseGenerator,
+		undoLog,
+		migrationRunner,
+		frontmatter: gateway.frontmatter,
+		schemaStore,
+		dialogs,
+		createLinkInserter: () => {
+			const editor = app.workspace.activeEditor?.editor;
+			return new LinkInserter(
+				editor === undefined
+					? undefined
+					: {
+							insertAtCursor: (text) => {
+								editor.replaceSelection(text);
+								return true;
+							},
+						},
+				{ writeText: (text) => navigator.clipboard.writeText(text) },
+				notifier,
+			);
+		},
+		notifier,
+		settings,
+		confirm: async (message) =>
+			(await dialogs.choice.choose(
+				[
+					{ id: 'yes', label: 'Yes' },
+					{ id: 'no', label: 'No' },
+				],
+				message,
+			)) === 'yes',
+		openFile: async (path) => {
+			const file = app.vault.getFileByPath(path);
+			if (file === null) {
+				notifier.error(`Cannot open ${path}: file not found`);
+				return;
+			}
+			await app.workspace.getLeaf(false).openFile(file);
+		},
+		activeFilePath: () => app.workspace.getActiveFile()?.path,
+	};
+
+	const automation = new SchemaChangeAutomation(events, templateSync, baseGenerator, notifier, () => ({
+		syncTemplatesOnChange: settings().syncTemplatesOnChange,
+		regenerateBasesOnChange: settings().regenerateBasesOnChange,
+	}));
+
+	return {
+		commands: new CommandRegistry(context),
+		automation,
+		loadTypes: async () => {
+			schemas.load(await schemaStore.loadAll());
+		},
+	};
+}

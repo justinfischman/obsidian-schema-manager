@@ -1,0 +1,149 @@
+import { ButtonComponent, Modal, Setting, type App } from 'obsidian';
+import { EntityType } from '../domain/EntityType';
+import type { PropertyDefinition } from '../domain/PropertyDefinition';
+import type { PropertyTypeRegistry } from '../domain/properties/PropertyTypeRegistry';
+import type { SchemaEditorDialog } from './contracts';
+import { SchemaDraft } from './state/SchemaDraft';
+
+export interface SchemaEditorTarget {
+	readonly id: string;
+	readonly name: string;
+}
+
+/** Edits an entity type's properties. Saving and migrating stay with the caller. Use once per `edit` call. */
+export class SchemaEditorModal extends Modal implements SchemaEditorDialog {
+	private draft: SchemaDraft | undefined;
+	private type: EntityType | undefined;
+	private showProblems = false;
+	private result: EntityType | undefined;
+	private settle: ((type: EntityType | undefined) => void) | undefined;
+
+	/** `targets` are the entity types an entity reference property may point to. */
+	constructor(
+		app: App,
+		private readonly registry: PropertyTypeRegistry,
+		private readonly newId: () => string,
+		private readonly targets: readonly SchemaEditorTarget[],
+	) {
+		super(app);
+	}
+
+	edit(type: EntityType): Promise<EntityType | undefined> {
+		this.type = type;
+		this.draft = new SchemaDraft(type.schema, this.newId);
+		return new Promise((resolve) => {
+			this.settle = resolve;
+			this.open();
+		});
+	}
+
+	onOpen(): void {
+		this.render();
+	}
+
+	onClose(): void {
+		this.contentEl.empty();
+		this.settle?.(this.result);
+	}
+
+	private render(): void {
+		const { draft, type } = this;
+		if (!draft || !type) return;
+		const { contentEl } = this;
+		contentEl.empty();
+		contentEl.createEl('h3', { text: `Edit ${type.name} properties` });
+		if (this.showProblems) {
+			for (const problem of draft.problems()) contentEl.createDiv({ cls: 'schema-manager-field-error', text: problem.message });
+		}
+		for (const property of draft.properties()) this.renderProperty(contentEl, draft, property);
+
+		const footer = contentEl.createDiv({ cls: 'modal-button-container' });
+		new ButtonComponent(footer).setButtonText('Add property').onClick(() => {
+			const typeId = this.registry.list()[0]?.id;
+			if (typeId === undefined) return;
+			draft.add({ key: '', label: '', typeId });
+			this.render();
+		});
+		new ButtonComponent(footer).setButtonText('Save').setCta().onClick(() => this.save(draft, type));
+		new ButtonComponent(footer).setButtonText('Cancel').onClick(() => this.close());
+	}
+
+	private renderProperty(parent: HTMLElement, draft: SchemaDraft, property: PropertyDefinition): void {
+		const box = parent.createDiv({ cls: 'schema-manager-schema-property' });
+		new Setting(box)
+			.setName('Key')
+			.addText((t) => t.setValue(property.key).onChange((v) => draft.rename(property.id, v.trim())))
+			.addText((t) => t.setPlaceholder('Label').setValue(property.label).onChange((v) => draft.setLabel(property.id, v)));
+		new Setting(box)
+			.setName('Type')
+			.addDropdown((d) => {
+				for (const pt of this.registry.list()) d.addOption(pt.id, pt.label);
+				d.setValue(property.typeId).onChange((v) => {
+					draft.retype(property.id, v);
+					this.render();
+				});
+			})
+			.addToggle((t) => t.setTooltip('Required').setValue(property.required).onChange((v) => draft.setRequired(property.id, v)));
+		this.renderOptions(box, draft, property);
+		new Setting(box)
+			.addButton((b) =>
+				b.setIcon('arrow-up').setTooltip('Move up').onClick(() => {
+					draft.moveUp(property.id);
+					this.render();
+				}),
+			)
+			.addButton((b) =>
+				b.setIcon('arrow-down').setTooltip('Move down').onClick(() => {
+					draft.moveDown(property.id);
+					this.render();
+				}),
+			)
+			.addButton((b) =>
+				b.setIcon('trash').setTooltip('Remove property').setWarning().onClick(() => {
+					draft.remove(property.id);
+					this.render();
+				}),
+			);
+	}
+
+	private renderOptions(box: HTMLElement, draft: SchemaDraft, property: PropertyDefinition): void {
+		const kind = this.registry.get(property.typeId).fieldDescriptor(property).kind;
+		if (kind === 'select' || kind === 'multiSelect') {
+			new Setting(box)
+				.setName('Choices')
+				.setDesc('Separate choices with commas.')
+				.addText((t) =>
+					t.setValue((property.options.choices ?? []).join(', ')).onChange((v) => {
+						const choices = v.split(',').map((c) => c.trim()).filter((c) => c !== '');
+						draft.setOptions(property.id, { ...property.options, choices });
+					}),
+				);
+		} else if (kind === 'entityReference') {
+			new Setting(box).setName('Points to').addDropdown((d) => {
+				d.addOption('', '');
+				for (const target of this.targets) d.addOption(target.id, target.name);
+				d.setValue(property.options.targetEntityTypeId ?? '').onChange((v) => {
+					draft.setOptions(property.id, { ...property.options, targetEntityTypeId: v === '' ? undefined : v });
+				});
+			});
+		}
+	}
+
+	private save(draft: SchemaDraft, type: EntityType): void {
+		if (!draft.isValid()) {
+			this.showProblems = true;
+			this.render();
+			return;
+		}
+		this.result = new EntityType({
+			id: type.id,
+			name: type.name,
+			icon: type.icon,
+			folder: type.folder,
+			schema: draft.toSchema(),
+			templatePath: type.templatePath,
+			basePath: type.basePath,
+		});
+		this.close();
+	}
+}

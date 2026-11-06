@@ -22,8 +22,8 @@ Source of truth for scope: `project.devlang`. This file turns it into ordered wo
 | 2 | Ports and test fakes | Done (uncommitted, for review) |
 | 3 | Core services | Done (committed) |
 | 4 | Migration, templates, bases and links | Done (committed) |
-| 5 | Obsidian adapters | Done (uncommitted, manual vault checks pending) |
-| 6 | UI and commands | Not started |
+| 5 | Obsidian adapters | Done (committed 4f95cdf, manual vault checks pending) |
+| 6 | UI and commands | Done (uncommitted, not yet tried in Obsidian; `Type: Name` syntax and editor suggest not built) |
 | 7 | Settings tab | Not started |
 | 8 | Automation surface | Not started |
 | 9 | Testing and documentation | Not started |
@@ -216,13 +216,13 @@ Pilot first: implement one operation (rename a property) end to end through plan
 
 ## Phase 6: UI and commands
 
-- [ ] `ui/fields/`: one renderer per property type; the reference renderer builds its dropdown from `EntityRepository`.
-- [ ] `ui/EntityPickerModal.ts`: type step, entity step, multi-select, "Create (name) as Type" row, recently used first.
-- [ ] `ui/EntityEditModal.ts`: form generated from the schema.
-- [ ] `ui/SchemaEditorModal.ts` and `ui/MigrationPreviewModal.ts`: add, remove, rename, retype, reorder; preview with destructive-op confirmation.
-- [ ] `commands/CommandRegistry.ts` plus one file per command: `openEntity`, `insertEntityLink`, `createEntity`, `editEntityType`, `manageEntityTypes`, `syncTemplates`, `regenerateBases`, `openBase`, `validateEntities`, `undoLastMigration`.
+- [x] `ui/fields/`: one renderer per property type; the reference renderer builds its dropdown from `EntityRepository`.
+- [x] `ui/EntityPickerModal.ts`: type step, entity step, multi-select, "Create (name) as Type" row, recently used first.
+- [x] `ui/EntityEditModal.ts`: form generated from the schema.
+- [x] `ui/SchemaEditorModal.ts` and `ui/MigrationPreviewModal.ts`: add, remove, rename, retype, reorder; preview with destructive-op confirmation.
+- [x] `commands/CommandRegistry.ts` plus one file per command: `openEntity`, `insertEntityLink`, `createEntity`, `editEntityType`, `manageEntityTypes`, `syncTemplates`, `regenerateBases`, `openBase`, `validateEntities`, `undoLastMigration`.
 - [ ] Optional `Type: Name` input syntax and editor suggest (both off by default).
-- [ ] `main.ts`: composition root only; modals lazy-loaded.
+- [x] `main.ts`: composition root only; modals lazy-loaded.
 - Tests: picker state (multi-select, create row, back navigation); field renderers; no pixel tests.
 
 ## Phase 7: Settings tab
@@ -288,3 +288,4 @@ Documentation:
 - 2026-11-06: Phase 2 committed as f8b5ff1. Phase 3 done: `EventBus`, `SchemaRegistry` (main thread), `SchemaStore` + `safePaths`, `EntityRepository`, `EntityResolver`, `settings.ts` (3 agents). Independent review found path traversal via `folder`, frontmatter injection via property keys, and missing schema checks; all fixed with tests. 150 tests pass, tsc and lint clean, coverage 97% lines. Known limits: `HiddenFileStore` has no rename so `SchemaStore.save` is not atomic; `EntityRepository.misplaced` only sees the type's fixed folder (finding notes elsewhere needs a metadata-cache port, decide in Phase 5); `Schema` constructor accepts any version number, only `SchemaStore.save` checks it. Phase 4 not started.
 - 2026-11-06: Phase 4 done, uncommitted. Rename pilot (planner, runner, undo) reviewed by the main thread, which found an undo-durability gap (edit could succeed without a saved undo entry); fixed by saving before-states with `pendingPaths` first. Then 4 agents: remaining operations plus backup, `TemplateSync`, `BaseGenerator`, `LinkInserter`. Independent review found same-key operation planning, non-retryable undo, key order, `__proto__` keys, unvalidated undo paths, sibling `.generated.base` overwrite and duplicate template keys; all fixed with tests. 257 tests pass, tsc and lint clean, 97.7% line coverage. New: ADR 0004, `ChangeSuppressor` port, changelog line. Known limits: backups are not pruned or restored by code; `UndoLog.undo` is public so callers must use `MigrationRunner.undoRecord`; the `.base` column ids, `sort:` key and comment preservation are still unverified in a real vault (Open question 1); events wiring is deferred to the composition root. Phase 5 not started.
 - 2026-11-06: Phase 4 committed as b355470. Phase 5 done, uncommitted: `ObsidianVaultGateway` (4 facets, injected `parseYaml`), `TemplaterEngine`, `BuiltinTemplateEngine`, `PluginDetector`, plus `ObsidianNotifier`, `SystemClock`, `FlagChangeSuppressor` (needed by the composition root, not in the original list). 2 agents; independent review found frontmatter data loss on update (object items in arrays), stale metadataCache reads, rename of non-notes, token pre-pass order, and a notice that could throw; all fixed with tests. 314 tests pass, tsc and lint clean. Known limits: Templater `RunMode` value, member names and `tp.file.title` (names the template) are unverified; `ObsidianNotifier`/`SystemClock` are untested; rename may leave empty parent folders on failure. Manual checks (Templater present then absent; hidden folder survives restart) are still to do. Phase 6 not started.
+- 2026-11-06: Phase 5 committed as 4f95cdf. Phase 6 done, uncommitted: UI state classes, field renderers, 6 modals (lazy-loaded, inlined into one `main.js`), 10 commands plus `CommandRegistry`, `compose.ts` composition root, `SchemaChangeAutomation` (schema-changed -> TemplateSync/BaseGenerator, two new settings), default property type registry, name prompt for new types. 5 agents; independent review found a HIGH (migration ran before the schema save could fail), no edit lock, half-created note on failed create, overlapping type folders, an unhandled load rejection; all fixed with tests. 408 tests, tsc, lint and build clean. Not done: optional `Type: Name` input syntax and editor suggest. Known limits: `createEntity` ignores `templatePath` (the repository builds the note); `editEntityType` re-plans after an `ask` answer so the approved counts come from the `keep` plan; undo restores notes but not the saved schema (open question for the user); the `entityTypeKey` setting is read once and new notes hardcode `entityType` (matters from Phase 7); views were never opened in Obsidian.

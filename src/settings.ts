@@ -12,6 +12,8 @@ export interface SchemaManagerSettings {
 	readonly templateEngine: TemplateEngine;
 	readonly linkStyle: LinkStyle;
 	readonly migrationBatchSize: number;
+	readonly syncTemplatesOnChange: boolean;
+	readonly regenerateBasesOnChange: boolean;
 }
 
 export const DEFAULT_SETTINGS: SchemaManagerSettings = {
@@ -22,6 +24,8 @@ export const DEFAULT_SETTINGS: SchemaManagerSettings = {
 	templateEngine: 'auto',
 	linkStyle: 'wikilink',
 	migrationBatchSize: 50,
+	syncTemplatesOnChange: true,
+	regenerateBasesOnChange: true,
 };
 
 const POLICIES: readonly RemovedPropertyPolicy[] = ['ask', 'keep', 'delete'];
@@ -30,6 +34,10 @@ const LINK_STYLES: readonly LinkStyle[] = ['wikilink', 'alias', 'path'];
 
 function isRecord(value: unknown): value is Record<string, unknown> {
 	return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function flag(value: unknown, fallback: boolean): boolean {
+	return typeof value === 'boolean' ? value : fallback;
 }
 
 function pick<T extends string>(value: unknown, allowed: readonly T[], fallback: T): T {
@@ -61,10 +69,9 @@ export function loadSettings(raw: unknown): SchemaManagerSettings {
 			POLICIES,
 			DEFAULT_SETTINGS.removedPropertyPolicy,
 		),
-		backupBeforeMigration:
-			typeof data.backupBeforeMigration === 'boolean'
-				? data.backupBeforeMigration
-				: DEFAULT_SETTINGS.backupBeforeMigration,
+		backupBeforeMigration: flag(data.backupBeforeMigration, DEFAULT_SETTINGS.backupBeforeMigration),
+		syncTemplatesOnChange: flag(data.syncTemplatesOnChange, DEFAULT_SETTINGS.syncTemplatesOnChange),
+		regenerateBasesOnChange: flag(data.regenerateBasesOnChange, DEFAULT_SETTINGS.regenerateBasesOnChange),
 		templateEngine: pick(data.templateEngine, ENGINES, DEFAULT_SETTINGS.templateEngine),
 		linkStyle: pick(data.linkStyle, LINK_STYLES, DEFAULT_SETTINGS.linkStyle),
 		migrationBatchSize:
