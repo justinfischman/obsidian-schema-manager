@@ -53,6 +53,25 @@ export class SchemaStore {
 		await this.prepare(type);
 	}
 
+	/** The schema file content for `type`, kept in an undo record. */
+	snapshot(type: EntityType): string {
+		return serialize(type);
+	}
+
+	/** Writes a schema file back from a snapshot and returns the restored type. */
+	async restore(snapshot: string): Promise<EntityType> {
+		let id: unknown;
+		try {
+			id = (JSON.parse(snapshot) as { id?: unknown }).id;
+		} catch {
+			throw new Error('the saved schema snapshot is not valid JSON');
+		}
+		if (typeof id !== 'string' || !SAFE_ID.test(id)) throw new Error('the saved schema snapshot has an invalid id');
+		const type = this.parse(snapshot, this.pathFor(id));
+		await this.save(type);
+		return type;
+	}
+
 	async save(type: EntityType): Promise<void> {
 		const { path, content } = await this.prepare(type);
 		await this.files.write(path, content);

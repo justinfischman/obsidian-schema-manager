@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'vitest';
+import { EntityType } from '../../src/domain/EntityType';
+import { Schema } from '../../src/domain/Schema';
 import { UndoLastMigrationCommand } from '../../src/commands/undoLastMigration';
 import type { MigrationPlan } from '../../src/services/migration/types';
 import { createFixture, type CommandFixture } from './CommandFixture';
@@ -35,6 +37,39 @@ describe('UndoLastMigrationCommand', () => {
 		expect(await f.vault.frontmatter.read('Books/a.md')).toEqual({ old: 'Books/a.md' });
 		expect((await f.undoLog.load(id)).undoneAt).toBeDefined();
 		expect(f.notifier.errors).toEqual([]);
+	});
+
+	it('restores the saved schema and registry when the record holds a snapshot', async () => {
+		const f = createFixture();
+		const before = f.context.schemas.get('book');
+		if (!before) throw new Error('missing book');
+		const snapshot = f.context.schemaStore.snapshot(before);
+		for (const p of PATHS) f.vault.seedNote(p, { old: p });
+		const plan: MigrationPlan = {
+			typeId: 'book',
+			operations: [],
+			notes: PATHS.map((path) => ({ path, changes: [{ kind: 'rename', fromKey: 'old', toKey: 'new' }] })),
+		};
+		await f.runner.run(plan, { batchSize: 10, schemaBefore: snapshot });
+		f.context.schemas.set(new EntityType({ ...before, name: 'Edited', schema: new Schema(before.schema.version + 1, before.schema.properties) }));
+		await new UndoLastMigrationCommand(f.context).run();
+		expect(f.context.schemas.get('book')?.name).toBe(before.name);
+		expect(f.saved.at(-1)?.name).toBe(before.name);
+		expect(f.confirmations[0]).toContain('schema');
+	});
+
+	it('leaves the schema alone when notes fail to restore', async () => {
+		const f = createFixture();
+		const before = f.context.schemas.get('book');
+		if (!before) throw new Error('missing book');
+		await migrate(f);
+		const record = (await f.undoLog.list())[0];
+		if (!record) throw new Error('no record');
+		await f.undoLog.save({ ...record, schemaBefore: f.context.schemaStore.snapshot(new EntityType({ ...before, name: 'Old' })) });
+		f.vault.failOn('updateFrontmatter', { skip: 1, times: 1 });
+		await new UndoLastMigrationCommand(f.context).run();
+		expect(f.context.schemas.get('book')?.name).toBe(before.name);
+		expect(f.saved).toEqual([]);
 	});
 
 	it('changes nothing when the user declines', async () => {

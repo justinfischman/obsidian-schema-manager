@@ -12,6 +12,7 @@ import { EventBus } from '../../src/services/EventBus';
 import { MigrationRunner } from '../../src/services/migration/MigrationRunner';
 import { LinkInserter } from '../../src/services/LinkInserter';
 import { UndoLog } from '../../src/services/migration/UndoLog';
+import { SchemaStore } from '../../src/services/SchemaStore';
 import { SchemaRegistry } from '../../src/services/SchemaRegistry';
 import { TemplateSync } from '../../src/services/TemplateSync';
 import { FixedClock } from '../fakes/FixedClock';
@@ -96,6 +97,7 @@ export function createFixture(types: readonly EntityType[] = [bookType()]): Comm
 		promptTitles: [],
 	};
 	const saved: EntityType[] = [];
+	const store = new SchemaStore(vault.hiddenStore, propertyTypes, notifier);
 	const clipboard: string[] = [];
 	const inserted: string[] = [];
 	const context: CommandContext = {
@@ -124,6 +126,12 @@ export function createFixture(types: readonly EntityType[] = [bookType()]): Comm
 			save: async (type) => {
 				if (state.saveError) throw new Error(state.saveError);
 				saved.push(type);
+			},
+			snapshot: (type) => store.snapshot(type),
+			restore: async (snapshot) => {
+				const type = await store.restore(snapshot);
+				saved.push(type);
+				return type;
 			},
 		},
 		createLinkInserter: () =>

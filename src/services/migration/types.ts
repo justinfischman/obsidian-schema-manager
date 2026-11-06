@@ -78,6 +78,8 @@ export interface UndoRecord {
 	readonly complete: boolean;
 	/** Set after an undo ran. An undone record cannot be undone or resumed again. */
 	readonly undoneAt?: string;
+	/** The saved schema file before this migration (see `SchemaStore.snapshot`). Undo restores it so schema and notes match. */
+	readonly schemaBefore?: string;
 }
 
 export interface MigrationFailure {
@@ -105,6 +107,8 @@ export interface MigrationRunOptions {
 	readonly resume?: UndoRecord;
 	/** Copy each touched note's raw content to the backup folder before editing it. */
 	readonly backup?: boolean;
+	/** Stored in the undo record so an undo can restore the schema as well as the notes. */
+	readonly schemaBefore?: string;
 }
 
 export class MigrationInProgressError extends Error {

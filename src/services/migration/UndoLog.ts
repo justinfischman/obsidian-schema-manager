@@ -121,7 +121,7 @@ function parseRecord(text: string, expectedId: string): UndoRecord {
 		throw new Error('invalid JSON');
 	}
 	if (!isRecord(json)) throw new Error('expected a JSON object');
-	const { formatVersion, id, typeId, createdAt, entries, complete, undoneAt, pendingPaths } = json;
+	const { formatVersion, id, typeId, createdAt, entries, complete, undoneAt, pendingPaths, schemaBefore } = json;
 	if (typeof formatVersion !== 'number' || !Number.isInteger(formatVersion) || formatVersion < 1) {
 		throw new Error('missing or invalid formatVersion');
 	}
@@ -133,6 +133,7 @@ function parseRecord(text: string, expectedId: string): UndoRecord {
 	if (typeof createdAt !== 'string') throw new Error('invalid createdAt');
 	if (typeof complete !== 'boolean') throw new Error('invalid complete');
 	if (undoneAt !== undefined && typeof undoneAt !== 'string') throw new Error('invalid undoneAt');
+	if (schemaBefore !== undefined && typeof schemaBefore !== 'string') throw new Error('invalid schemaBefore');
 	if (!Array.isArray(entries)) throw new Error('invalid entries');
 	if (pendingPaths !== undefined && !(Array.isArray(pendingPaths) && pendingPaths.every(isSafePath))) {
 		throw new Error('invalid pendingPaths');
@@ -146,6 +147,7 @@ function parseRecord(text: string, expectedId: string): UndoRecord {
 		entries: parsed,
 		complete,
 		...(pendingPaths === undefined ? {} : { pendingPaths }),
+		...(schemaBefore === undefined ? {} : { schemaBefore }),
 		...(undoneAt === undefined ? {} : { undoneAt }),
 	};
 }

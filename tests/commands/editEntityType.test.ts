@@ -60,7 +60,9 @@ describe('EditEntityTypeCommand', () => {
 		expect(f.saved).toHaveLength(1);
 		expect(f.saved[0]?.schema.version).toBe(2);
 		expect(f.context.schemas.get('book')?.schema.version).toBe(2);
-		expect(await f.undoLog.list()).toHaveLength(1);
+		const records = await f.undoLog.list();
+		expect(records).toHaveLength(1);
+		expect(records[0]?.schemaBefore).toContain('"version": 1');
 	});
 
 	it('emits schema-changed after saving', async () => {

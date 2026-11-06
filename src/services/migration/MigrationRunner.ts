@@ -59,6 +59,7 @@ export class MigrationRunner {
 			throw new Error(`Migration ${resume.id} is for type ${resume.typeId}, not ${plan.typeId}`);
 		}
 		const base = resume ?? this.undo.begin(plan.typeId);
+		const schemaBefore = resume?.schemaBefore ?? options.schemaBefore;
 		const entries = new Map<string, UndoEntry>((resume?.entries ?? []).map((entry) => [entry.path, entry]));
 		const unconfirmed = new Set(resume?.pendingPaths ?? []);
 		const finished = new Set([...entries.keys()].filter((path) => !unconfirmed.has(path)));
@@ -76,6 +77,7 @@ export class MigrationRunner {
 				typeId: base.typeId,
 				createdAt: base.createdAt,
 				entries: [...entries.values()],
+				...(schemaBefore === undefined ? {} : { schemaBefore }),
 				...(pendingPaths.length > 0 ? { pendingPaths } : {}),
 				complete,
 			});

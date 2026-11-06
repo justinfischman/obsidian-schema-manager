@@ -217,3 +217,25 @@ describe('SchemaStore', () => {
 		});
 	});
 });
+
+describe('SchemaStore snapshot and restore', () => {
+	function makeStore(): { store: SchemaStore; vault: InMemoryVault } {
+		const registry = new PropertyTypeRegistry();
+		registry.register(new TextPropertyType());
+		const vault = new InMemoryVault();
+		return { store: new SchemaStore(vault.hiddenStore, registry, new RecordingNotifier()), vault };
+	}
+
+	it('writes a snapshot back and returns the type', async () => {
+		const { store, vault } = makeStore();
+		const restored = await store.restore(store.snapshot(makeType()));
+		expect(restored.name).toBe('Person');
+		expect(await vault.hiddenStore.exists(PATH)).toBe(true);
+	});
+
+	it('rejects a snapshot that is not valid', async () => {
+		const { store } = makeStore();
+		await expect(store.restore('nope')).rejects.toThrow('not valid JSON');
+		await expect(store.restore('{"id":"../x"}')).rejects.toThrow('invalid id');
+	});
+});

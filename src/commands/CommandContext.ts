@@ -40,7 +40,7 @@ export interface CommandContext {
 	readonly migrationRunner: MigrationRunner;
 	/** Read access to frontmatter (used to identify the active note's type). */
 	readonly frontmatter: FrontmatterEditor;
-	readonly schemaStore: Pick<SchemaStore, 'save' | 'validateForSave'>;
+	readonly schemaStore: Pick<SchemaStore, 'save' | 'validateForSave' | 'snapshot' | 'restore'>;
 	readonly dialogs: CommandDialogs;
 	/** Builds an inserter for the editor that is active right now (none: falls back to the clipboard). */
 	readonly createLinkInserter: () => LinkInserter;

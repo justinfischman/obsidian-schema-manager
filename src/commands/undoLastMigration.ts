@@ -11,7 +11,7 @@ export class UndoLastMigrationCommand implements Command {
 	constructor(private readonly context: CommandContext) {}
 
 	async run(): Promise<void> {
-		const { undoLog, migrationRunner, notifier, confirm } = this.context;
+		const { undoLog, migrationRunner, notifier, confirm, schemaStore, schemas } = this.context;
 		try {
 			const latest = (await undoLog.list()).filter((r) => r.undoneAt === undefined).pop();
 			if (!latest) {
@@ -20,12 +20,13 @@ export class UndoLastMigrationCommand implements Command {
 			}
 			const notes = latest.entries.length;
 			const ok = await confirm(
-				`Undo the ${latest.typeId} migration from ${latest.createdAt}? This restores ${notes} note${notes === 1 ? '' : 's'}.`,
+				`Undo the ${latest.typeId} migration from ${latest.createdAt}? This restores ${notes} note${notes === 1 ? '' : 's'}${latest.schemaBefore === undefined ? '' : ' and the schema as it was before'}.`,
 			);
 			if (!ok) return;
 			const failures = await migrationRunner.undoRecord(latest);
 			if (failures.length === 0) {
-				notifier.info(`Undid the migration of ${notes} note${notes === 1 ? '' : 's'}`);
+				if (latest.schemaBefore !== undefined) schemas.set(await schemaStore.restore(latest.schemaBefore));
+				notifier.info(`Undid the migration of ${notes} note${notes === 1 ? '' : 's'}${latest.schemaBefore === undefined ? '' : ' and restored the schema'}`);
 				return;
 			}
 			const shown = failures.slice(0, MAX_REPORTED).map((f) => `${f.path}: ${f.message}`);
