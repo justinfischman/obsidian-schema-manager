@@ -19,7 +19,7 @@ Source of truth for scope: `project.devlang`. This file turns it into ordered wo
 |---|---|---|
 | 0 | Scaffold and build pilot | Done |
 | 1 | Domain | Done (d2dc3b8; spike follow-ups open) |
-| 2 | Ports and test fakes | Not started |
+| 2 | Ports and test fakes | Not started (next; waiting for user go-ahead) |
 | 3 | Core services | Not started |
 | 4 | Migration, templates, bases and links | Not started |
 | 5 | Obsidian adapters | Not started |
@@ -148,7 +148,7 @@ Highest value: Phase 1 property types, Phase 4 streams, Phase 6 UI and Phase 10 
 Prerequisite for everything. Stop here and review before Phase 1.
 
 - [x] **Step 0 (decided 2026-11-06):** commit the pre-existing uncommitted changes (`package.json`, `package-lock.json`, `tsconfig.json`) on their own, before any scaffold edits, so the scaffold diff stays clean. Review the diff first and use a Conventional Commit message (for example `chore: update dependencies and tsconfig`). `project.devlang` and `plans/` are separate from that commit.
-- [x] `manifest.json`: `id: schema-manager`, name `Schema Manager`, description, `minAppVersion: 1.9.0`, `isDesktopOnly: false`. Update `versions.json` to `{"0.1.0": "1.9.0"}`.
+- [x] `manifest.json`: `id: schema-manager`, name `Schema Manager`, description, `minAppVersion: 1.9.0` (raised to 1.10.0 in Phase 1, see ADR 0002), `isDesktopOnly: false`. Update `versions.json` to `{"0.1.0": "1.9.0"}` (now `1.10.0`).
 - [x] `package.json`: name, version `0.1.0`; `dev: vite build --watch`; add `test`, `test:coverage`, `typecheck`; add devDependencies `vitest` and `@vitest/coverage-v8`.
 - [x] `vite.config.ts` (new): library mode, entry `src/main.ts`, format `cjs`, file name `main.js`, output at repo root, `emptyOutDir: false`. Externals: `obsidian`, `electron`, `@codemirror/*`, `@lezer/*`. Optional env variable to copy output into a vault plugin folder in dev.
 - [x] `vitest.config.ts` (new): alias `obsidian` to `tests/stubs/obsidian.ts`; coverage on `src/domain/**` and `src/services/**`, 80% lines.
@@ -266,7 +266,8 @@ Documentation:
 
 ## Open questions
 
-1. `.base` format and Templater API are unverified until the Phase 1 spikes finish.
+1. Spikes done (draft ADRs 0002, 0003). Still unverified in a real vault, to settle before Phase 4 `BaseGenerator`: `.base` view `sort:` key, whether Obsidian keeps comments/unknown keys on re-save, Templater behaviour while loading, `<% %>` quoting in YAML. Then promote the ADRs from draft.
+1a. Default registry registering all 10 property types is not built yet (composition root, Phase 3 or `main.ts`).
 2. Obsidian Sync handling of dot-folders is unverified; export and import is the fallback.
 3. Backup location for migrations is undecided (suggested `.schema-manager/backups/`).
 4. The Vite output must be CommonJS at the repo root; Phase 0 proves it.
@@ -282,3 +283,4 @@ Documentation:
 - 2026-11-06: Phase 0 done. Step 0 committed as f654e3f. Scaffold (manifest, Vite, Vitest, CI test step, ADR 0001, CHANGELOG) is uncommitted for review. Build, lint, typecheck and the placeholder test pass. Deviations: no `tsconfig.test.json`; sample `src/settings.ts` deleted and `src/main.ts` replaced by a minimal plugin with a `Show version` command (the sample code failed the obsidianmd lint rules); lint ignores `vite.config.ts`, `vitest.config.ts` and `coverage`. Not done: loading `main.js` in a real vault (no Obsidian access from here).
 - 2026-11-06: Pilot confirmed by the user: built `main.js` loads in a vault and the Show version command works. Phase 0 closed; scaffold committed. Waiting for the go-ahead on Phase 1.
 - 2026-11-06: Phase 1 done, committed as d2dc3b8; plans/ and project.devlang committed afterwards. Pilot (`text`) reviewed, then 3 agents wrote the other 9 types and 1 wrote `Schema`, `EntityType`, `EntityRef`; main thread wrote the contracts and `SchemaDiff`. 68 tests pass, domain coverage 97% lines, typecheck and lint clean, no `obsidian` import in `src/domain/`. Spikes produced draft ADRs 0002 (Bases) and 0003 (Templater). Consequences: `minAppVersion` raised to 1.10.0 (Bases). Still unverified in a real vault: whether Obsidian keeps comments/unknown keys when it re-saves a `.base`, the view `sort:` key, and Templater behaviour while loading. Deferred: a default registry that registers all 10 types (composition root, Phase 3/`main.ts`); `project.devlang` not yet updated for the 1.10.0 minimum.
+- 2026-11-06: Plan reviewed and brought up to date before handing off to another agent. Phases 0 and 1 done and committed (f654e3f, 4227dd6, d2dc3b8, 3ced401); working tree clean. Next: Phase 2, not started, waiting for the user's go-ahead. Open items are in Open questions 1, 1a, 2, 3 and 5; `project.devlang` minimum version corrected to 1.10.0.

@@ -52,7 +52,7 @@ Each original requirement is expanded into what it actually involves. Items mark
 **R9. Auto-created bases**
 - One `.base` file per entity type, generated from the schema: a filter by type, columns from the properties, and a default sort.
 - Regenerated when the schema changes. A base the user has edited is not overwritten (detected by a stored hash); the new version is written next to it instead (inferred).
-- Commands open the base for a type. Bases need a recent Obsidian, so `minAppVersion` in `manifest.json` is `1.9.0`, the release that introduced Bases (decided).
+- Commands open the base for a type. Bases need a recent Obsidian, so `minAppVersion` in `manifest.json` is `1.10.0`, the first release with the Bases plugin API (decided).
 
 **R10. Commands and URI for automation**
 - Every user action is a command with a stable ID, and a URI handler `obsidian://schema-manager?action=...` covers the same operations.
@@ -356,7 +356,7 @@ Detect at runtime through the plugin registry and call its API for rendering tem
 </integrations>
 
 <integrations with="Obsidian Bases">
-Generate `.base` files and open them with the normal file API. Minimum Obsidian version is 1.9.0. The file format is still to be checked against the current documentation.
+Generate `.base` files and open them with the normal file API. Minimum Obsidian version is 1.10.0. The file format is still to be checked against the current documentation.
 </integrations>
 
 <testing>
@@ -377,7 +377,7 @@ Generate `.base` files and open them with the normal file API. Minimum Obsidian 
 - Property ids are separate from keys, so renames migrate cleanly.
 - Dependency injection by hand from `main.ts`; no framework.
 - Naming (decided): camelCase for everything referred to in code: frontmatter keys (the entity type key defaults to `entityType`), property ids and keys (suggested from the label), entity type ids, settings fields, command IDs, URI actions and parameters. Exception: the plugin id in `manifest.json` stays kebab-case, `schema-manager`, as Obsidian expects.
-- Notes created outside the plugin are left alone (see R8); `minAppVersion` is `1.9.0`.
+- Notes created outside the plugin are left alone (see R8); `minAppVersion` is `1.10.0`.
 - Coverage gate is 80% on `domain/` and `services/`.
 - Entities of a type may live at any depth under the type's folder.
 - Templater is optional, with a built-in fallback.
