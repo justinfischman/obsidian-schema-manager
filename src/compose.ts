@@ -3,7 +3,7 @@ import { BuiltinTemplateEngine } from './adapters/BuiltinTemplateEngine';
 import { FlagChangeSuppressor } from './adapters/FlagChangeSuppressor';
 import { ObsidianNotifier } from './adapters/ObsidianNotifier';
 import { ObsidianVaultGateway } from './adapters/ObsidianVaultGateway';
-import { PluginDetector } from './adapters/PluginDetector';
+import { PluginDetector, TEMPLATER_ID } from './adapters/PluginDetector';
 import { SystemClock } from './adapters/SystemClock';
 import { TemplaterEngine } from './adapters/TemplaterEngine';
 import { CommandRegistry } from './commands/CommandRegistry';
@@ -24,10 +24,13 @@ import { SchemaRegistry } from './services/SchemaRegistry';
 import { SchemaStore } from './services/SchemaStore';
 import { TemplateSync } from './services/TemplateSync';
 import { ObsidianDialogs } from './ui/ObsidianDialogs';
+import type { StatusSource } from './ui/settings/StatusSection';
 
 export interface Composition {
 	readonly commands: CommandRegistry;
 	readonly automation: SchemaChangeAutomation;
+	/** What the settings tab shows about the running plugin. */
+	readonly status: StatusSource;
 	/** Reads the schema files and fills the registry. */
 	readonly loadTypes: () => Promise<void>;
 }
@@ -59,7 +62,8 @@ export function compose(app: App, settings: () => SchemaManagerSettings): Compos
 	const repository = new EntityRepository(gateway.reader, gateway.writer, gateway.frontmatter, schemas, propertyTypes);
 
 	const builtin = new BuiltinTemplateEngine(clock);
-	const templater = new TemplaterEngine(new PluginDetector(app), (path) => app.vault.getFileByPath(path), builtin, notifier);
+	const detector = new PluginDetector(app);
+	const templater = new TemplaterEngine(detector, (path) => app.vault.getFileByPath(path), builtin, notifier);
 	const engine = new ConfiguredTemplateEngine(settings, builtin, templater);
 	const templateSync = new TemplateSync(gateway.reader, gateway.writer, engine);
 	const baseGenerator = new BaseGenerator(gateway.reader, gateway.writer, gateway.hiddenStore, settings().entityTypeKey);
@@ -134,6 +138,7 @@ export function compose(app: App, settings: () => SchemaManagerSettings): Compos
 	return {
 		commands: new CommandRegistry(context),
 		automation,
+		status: { typeCount: () => schemas.list().length, templaterEnabled: () => detector.isEnabled(TEMPLATER_ID) },
 		loadTypes: async () => {
 			schemas.load(await schemaStore.loadAll());
 		},
