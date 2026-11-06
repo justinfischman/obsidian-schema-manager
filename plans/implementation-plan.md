@@ -20,7 +20,7 @@ Source of truth for scope: `project.devlang`. This file turns it into ordered wo
 | 0 | Scaffold and build pilot | Done |
 | 1 | Domain | Done (d2dc3b8; spike follow-ups open) |
 | 2 | Ports and test fakes | Done (uncommitted, for review) |
-| 3 | Core services | Not started |
+| 3 | Core services | Done (committed) |
 | 4 | Migration, templates, bases and links | Not started |
 | 5 | Obsidian adapters | Not started |
 | 6 | UI and commands | Not started |
@@ -184,12 +184,12 @@ Tests first for logic with real edge cases (coercion, diff, `folderFor`); keep t
 
 ## Phase 3: Core services
 
-- [ ] `services/EventBus.ts`: typed events, unsubscribe.
-- [ ] `services/SchemaStore.ts`: load and save JSON via `HiddenFileStore`; validate on load; corrupt or newer-format files are reported and skipped, never overwritten.
-- [ ] `services/SchemaRegistry.ts`: in-memory types and schemas; emits "schema-changed".
-- [ ] `services/EntityRepository.ts`: list, find (name, alias, fuzzy), create in the type folder, unique names, sanitizing. Reads from the metadata cache, never scans the vault. Entities at any depth under the type folder; misplaced notes are reported, not moved.
-- [ ] `services/EntityResolver.ts`: parse `Type: Name`; open versus create.
-- [ ] `settings.ts`: typed settings, defaults, versioned load and migrate.
+- [x] `services/EventBus.ts`: typed events, unsubscribe.
+- [x] `services/SchemaStore.ts`: load and save JSON via `HiddenFileStore`; validate on load; corrupt or newer-format files are reported and skipped, never overwritten.
+- [x] `services/SchemaRegistry.ts`: in-memory types and schemas; emits "schema-changed".
+- [x] `services/EntityRepository.ts`: list, find (name, alias, fuzzy), create in the type folder, unique names, sanitizing. Reads from the metadata cache, never scans the vault. Entities at any depth under the type folder; misplaced notes are reported, not moved.
+- [x] `services/EntityResolver.ts`: parse `Type: Name`; open versus create.
+- [x] `settings.ts`: typed settings, defaults, versioned load and migrate.
 - Tests: corrupt and newer-format schema files; unique-name collisions; creation lands in the type folder; settings migration from an older version.
 
 ## Phase 4: Migration, templates, bases and links
@@ -285,3 +285,4 @@ Documentation:
 - 2026-11-06: Phase 1 done, committed as d2dc3b8; plans/ and project.devlang committed afterwards. Pilot (`text`) reviewed, then 3 agents wrote the other 9 types and 1 wrote `Schema`, `EntityType`, `EntityRef`; main thread wrote the contracts and `SchemaDiff`. 68 tests pass, domain coverage 97% lines, typecheck and lint clean, no `obsidian` import in `src/domain/`. Spikes produced draft ADRs 0002 (Bases) and 0003 (Templater). Consequences: `minAppVersion` raised to 1.10.0 (Bases). Still unverified in a real vault: whether Obsidian keeps comments/unknown keys when it re-saves a `.base`, the view `sort:` key, and Templater behaviour while loading. Deferred: a default registry that registers all 10 types (composition root, Phase 3/`main.ts`); `project.devlang` not yet updated for the 1.10.0 minimum.
 - 2026-11-06: Plan reviewed and brought up to date before handing off to another agent. Phases 0 and 1 done and committed (f654e3f, 4227dd6, d2dc3b8, 3ced401); working tree clean. Next: Phase 2, not started, waiting for the user's go-ahead. Open items are in Open questions 1, 1a, 2, 3 and 5; `project.devlang` minimum version corrected to 1.10.0.
 - 2026-11-06: Phase 2 done, uncommitted. Seven ports in `src/ports/`; `InMemoryVault` with `failOn(operation, {skip, times})` injection; fake round-trip test. 74 tests pass, typecheck and lint clean. Deviation: facets instead of one class implementing all ports (method-name clash). `FrontmatterEditor` is read/update only. Phase 3 not started.
+- 2026-11-06: Phase 2 committed as f8b5ff1. Phase 3 done: `EventBus`, `SchemaRegistry` (main thread), `SchemaStore` + `safePaths`, `EntityRepository`, `EntityResolver`, `settings.ts` (3 agents). Independent review found path traversal via `folder`, frontmatter injection via property keys, and missing schema checks; all fixed with tests. 150 tests pass, tsc and lint clean, coverage 97% lines. Known limits: `HiddenFileStore` has no rename so `SchemaStore.save` is not atomic; `EntityRepository.misplaced` only sees the type's fixed folder (finding notes elsewhere needs a metadata-cache port, decide in Phase 5); `Schema` constructor accepts any version number, only `SchemaStore.save` checks it. Phase 4 not started.
