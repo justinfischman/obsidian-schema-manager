@@ -4,6 +4,11 @@ const DRIVE_LETTER = /^[A-Za-z]:/;
 const RESERVED_PREFIX = '.schema-manager';
 const NAME_PLACEHOLDER = '{name}';
 const SAFE_KEY = /^[A-Za-z_][A-Za-z0-9_ -]*$/;
+/** Object-prototype names, and words YAML 1.1 reads as booleans or null instead of strings. */
+const RESERVED_KEYS: ReadonlySet<string> = new Set([
+	'__proto__', 'prototype', 'constructor',
+	'null', 'true', 'false', 'yes', 'no', 'on', 'off',
+]);
 
 /** Returns a problem description, or null when `path` is a safe vault-relative path. */
 export function relativePathProblem(path: string, allowNamePlaceholderAfterFirst: boolean): string | null {
@@ -30,7 +35,9 @@ export function filePathProblem(path: string): string | null {
 }
 
 export function propertyKeyProblem(key: string): string | null {
-	return SAFE_KEY.test(key) ? null : `key "${key}" is not a safe frontmatter key`;
+	if (!SAFE_KEY.test(key)) return `key "${key}" is not a safe frontmatter key`;
+	if (RESERVED_KEYS.has(key.toLowerCase())) return `key "${key}" is reserved`;
+	return null;
 }
 
 /** Throws when any path, key or schema version of the type is unsafe to persist. */

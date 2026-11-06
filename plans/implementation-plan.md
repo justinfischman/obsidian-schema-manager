@@ -21,7 +21,7 @@ Source of truth for scope: `project.devlang`. This file turns it into ordered wo
 | 1 | Domain | Done (d2dc3b8; spike follow-ups open) |
 | 2 | Ports and test fakes | Done (uncommitted, for review) |
 | 3 | Core services | Done (committed) |
-| 4 | Migration, templates, bases and links | Not started |
+| 4 | Migration, templates, bases and links | Done (uncommitted, for review) |
 | 5 | Obsidian adapters | Not started |
 | 6 | UI and commands | Not started |
 | 7 | Settings tab | Not started |
@@ -196,14 +196,14 @@ Tests first for logic with real edge cases (coercion, diff, `folderFor`); keep t
 
 Pilot first: implement one operation (rename a property) end to end through planner, runner and undo, review it, then implement the rest.
 
-- [ ] `services/migration/MigrationPlanner.ts`: dry run per type; counts and sample notes per operation.
-- [ ] `services/migration/MigrationRunner.ts`: batches, progress callback, one migration at a time, self-event suppression, frontmatter only, per-file failures collected.
-- [ ] `services/migration/UndoLog.ts`: writes `.schema-manager/migrations/TIMESTAMP.json`; restores from it.
-- [ ] Removed-property policy (ask / keep / delete) and optional backup.
-- [ ] `services/TemplateSync.ts`: rewrites the marker-delimited managed block, keeps the body, renders new notes via a `TemplateEngine`.
-- [ ] `services/BaseGenerator.ts`: builds `.base` content from a schema using the format from the Phase 1 spike; detects user edits by stored hash and writes a sibling file instead of overwriting.
-- [ ] `services/LinkInserter.ts`: wikilink, with alias, path style; separators for multiple links; clipboard fallback.
-- [ ] Wire `TemplateSync` and `BaseGenerator` to "schema-changed" from the composition root, not from schema code.
+- [x] `services/migration/MigrationPlanner.ts`: dry run per type; counts and sample notes per operation.
+- [x] `services/migration/MigrationRunner.ts`: batches, progress callback, one migration at a time, self-event suppression, frontmatter only, per-file failures collected.
+- [x] `services/migration/UndoLog.ts`: writes `.schema-manager/migrations/TIMESTAMP.json`; restores from it.
+- [x] Removed-property policy (ask / keep / delete) and optional backup.
+- [x] `services/TemplateSync.ts`: rewrites the marker-delimited managed block, keeps the body, renders new notes via a `TemplateEngine`.
+- [x] `services/BaseGenerator.ts`: builds `.base` content from a schema using the format from the Phase 1 spike; detects user edits by stored hash and writes a sibling file instead of overwriting.
+- [x] `services/LinkInserter.ts`: wikilink, with alias, path style; separators for multiple links; clipboard fallback.
+- [ ] Wire `TemplateSync` and `BaseGenerator` to "schema-changed" from the composition root, not from schema code. (Deferred to the composition root in `main.ts`, Phase 5/6.)
 - Tests: every migration operation with undo; failure mid-batch; partial run resumed; template body preserved; base snapshot; edited base not overwritten.
 
 ## Phase 5: Obsidian adapters
@@ -286,3 +286,4 @@ Documentation:
 - 2026-11-06: Plan reviewed and brought up to date before handing off to another agent. Phases 0 and 1 done and committed (f654e3f, 4227dd6, d2dc3b8, 3ced401); working tree clean. Next: Phase 2, not started, waiting for the user's go-ahead. Open items are in Open questions 1, 1a, 2, 3 and 5; `project.devlang` minimum version corrected to 1.10.0.
 - 2026-11-06: Phase 2 done, uncommitted. Seven ports in `src/ports/`; `InMemoryVault` with `failOn(operation, {skip, times})` injection; fake round-trip test. 74 tests pass, typecheck and lint clean. Deviation: facets instead of one class implementing all ports (method-name clash). `FrontmatterEditor` is read/update only. Phase 3 not started.
 - 2026-11-06: Phase 2 committed as f8b5ff1. Phase 3 done: `EventBus`, `SchemaRegistry` (main thread), `SchemaStore` + `safePaths`, `EntityRepository`, `EntityResolver`, `settings.ts` (3 agents). Independent review found path traversal via `folder`, frontmatter injection via property keys, and missing schema checks; all fixed with tests. 150 tests pass, tsc and lint clean, coverage 97% lines. Known limits: `HiddenFileStore` has no rename so `SchemaStore.save` is not atomic; `EntityRepository.misplaced` only sees the type's fixed folder (finding notes elsewhere needs a metadata-cache port, decide in Phase 5); `Schema` constructor accepts any version number, only `SchemaStore.save` checks it. Phase 4 not started.
+- 2026-11-06: Phase 4 done, uncommitted. Rename pilot (planner, runner, undo) reviewed by the main thread, which found an undo-durability gap (edit could succeed without a saved undo entry); fixed by saving before-states with `pendingPaths` first. Then 4 agents: remaining operations plus backup, `TemplateSync`, `BaseGenerator`, `LinkInserter`. Independent review found same-key operation planning, non-retryable undo, key order, `__proto__` keys, unvalidated undo paths, sibling `.generated.base` overwrite and duplicate template keys; all fixed with tests. 257 tests pass, tsc and lint clean, 97.7% line coverage. New: ADR 0004, `ChangeSuppressor` port, changelog line. Known limits: backups are not pruned or restored by code; `UndoLog.undo` is public so callers must use `MigrationRunner.undoRecord`; the `.base` column ids, `sort:` key and comment preservation are still unverified in a real vault (Open question 1); events wiring is deferred to the composition root. Phase 5 not started.
