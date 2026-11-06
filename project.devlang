@@ -1,0 +1,390 @@
+<project name="Obsidian Schema Manager">
+
+<goal>
+An Obsidian plugin for managing entities (people, meetings, projects and so on) as notes that follow a shared, editable schema. Changing a schema should update every existing entity, template and base. Picking, creating, editing and linking entities should be quicker than finding the note by hand, from the UI and from automations alike.
+</goal>
+
+<requirements>
+Each original requirement is expanded into what it actually involves. Items marked "(inferred)" are my reading, not stated by you.
+
+**R1. Edit a model and apply it to all existing entities**
+- A schema editor modal (and the settings tab) lets you add, remove, rename, retype and reorder properties and set defaults.
+- Saving shows a preview of what will change (counts per operation, sample notes), then applies it to every entity of that type.
+- Semantics per operation (inferred): add fills the default only where the key is missing; rename moves the value to the new key; retype coerces or flags values it cannot convert; remove either keeps, deletes or archives the old values, as the user chooses.
+- Properties have a stable id separate from their key, so a rename is a rename and not a remove plus an add.
+- A migration is batched, never touches body text, writes only through Obsidian's frontmatter API, and records an undo log (inferred).
+- A "validate entities" command reports drift: notes that lack schema properties or carry unknown ones (inferred).
+
+**R2. Schemas and settings in a hidden folder**
+- Obsidian does not index dot-folders, so schema files are read and written through `vault.adapter`, not through `TFile`.
+- Schemas live as JSON in a dot-folder at the vault root (default `.schema-manager/`). Plugin preferences live in the standard plugin `data.json`. See the decisions section.
+
+**R3. Templates that update when the schema updates**
+- Each entity type has a template note whose frontmatter is generated from the schema.
+- On a schema change, a managed frontmatter block is rewritten and the user's body text is kept (inferred). The block is delimited by markers.
+- With Templater present, the template can also hold Templater expressions in the body, for example a date.
+
+**R4. Pick an entity, then open it in the edit modal**
+- Step 1 picks the entity type. Step 2 picks an existing entity, or a new one by typing a name that does not match.
+- The result opens in the entity edit modal, a form generated from the schema.
+- The same picker is exposed as a script API, so other plugins and scripts can call it.
+
+**R5. Pick an entity and insert backlinks**
+- Same picker, but the result is a link inserted at the cursor, either right away or after the new entity is saved in the edit modal.
+- Multi-select, so several links go in at once, joined with a configurable separator.
+- Insertion works in the editor, and when no editor is active it falls back to the clipboard (inferred).
+
+**R6. One entities folder, sub-folders allowed**
+- A single configurable root, default `Entities/`. Each type gets a sub-folder, `Entities/People/`.
+- Entity detection uses the type key in frontmatter plus the check that the note sits anywhere under its type's folder. Entities of one type may live at any depth below that folder (decided), so moving a note between sub-folders of its type is fine. A note with the key outside its type's folder is reported as misplaced, not silently moved.
+- New entities go to the type's folder by default. An optional per-type `subfolderPattern` (for example `{status}`) places them in a sub-folder built from their properties (inferred, off by default).
+
+**R7. Property types, including entity references**
+- Built-in kinds: text, long text, number, checkbox, date, datetime, select, multi-select, URL, and an entity reference (single or multiple) to another type.
+- A reference property renders as a dropdown or searchable list of that type's entities, and is stored as a wikilink such as `"[[Alice]]"` so that backlinks and the graph work.
+- Adding a new kind later must not require changing existing code (see the OOP section).
+
+**R8. Create an unknown entity from a typed name**
+- In the picker, a name with no match offers "Create (name) as Type" and creates it in that type's folder, never the vault root.
+- An optional inline syntax for the picker input, such as `Person: Alice` (inferred), and an optional editor suggest triggered by a configurable character that inserts a link and creates the note (inferred, off by default).
+- Placement (decided): a note is created in the type's folder only when the user creates it through the plugin (picker, quick-create syntax, editor suggest, command, URI or API). Anything else, such as clicking an unresolved `[[link]]` or Obsidian's own new-note command, keeps Obsidian's usual behavior. There is no watcher, no pending-link record and no automatic moving.
+
+**R9. Auto-created bases**
+- One `.base` file per entity type, generated from the schema: a filter by type, columns from the properties, and a default sort.
+- Regenerated when the schema changes. A base the user has edited is not overwritten (detected by a stored hash); the new version is written next to it instead (inferred).
+- Commands open the base for a type. Bases need a recent Obsidian, so `minAppVersion` in `manifest.json` is `1.9.0`, the release that introduced Bases (decided).
+
+**R10. Commands and URI for automation**
+- Every user action is a command with a stable ID, and a URI handler `obsidian://schema-manager?action=...` covers the same operations.
+- The plugin also exposes a small typed `api` object for scripts.
+- Mutating URI actions can be disabled or require confirmation in settings (security).
+
+**R11. Build**
+- TypeScript, built with Vite in library mode to `main.js` at the plugin root, with `obsidian`, `electron` and CodeMirror packages external.
+- A dev command copies output into a configured vault plugin folder.
+
+**R12. Work with other plugins**
+- Templater is the main one. It is detected at runtime, never imported, and a missing plugin produces a clear notice, a status line in settings, and a link to its listing (`obsidian://show-plugin?id=templater-obsidian`). The plugin cannot install it silently.
+- Behavior without Templater: a built-in minimal renderer, so the plugin still works.
+
+**R13. Documentation**
+- README, CHANGELOG, `docs/architecture.md`, `docs/decisions/` (one short ADR per decision), `docs/settings.md`, `docs/automation.md` (commands, URI, API).
+
+**R14. Testing**
+- See the testing section.
+</requirements>
+
+<detail name="principles">
+How SOLID and OOP apply here.
+
+**Single responsibility.** One reason to change per class: `SchemaRegistry` holds schemas, `MigrationPlanner` works out changes, `MigrationRunner` applies them, `BaseGenerator` writes bases. `main.ts` only wires and registers.
+
+**Open/closed.** A new property kind is a new `PropertyType` class registered in `PropertyTypeRegistry`. The editor, validator, migrator and base generator call its methods and need no edit. Likewise a new template engine or new URI action.
+
+**Liskov.** Every `PropertyType` honours the same contract: `validate`, `coerce`, `defaultValue`, `toBaseColumn` and a field-renderer factory. Callers never check which subclass they hold.
+
+**Interface segregation.** Small ports: `VaultGateway` is split into `FileReader`, `FileWriter`, `FrontmatterEditor` and `HiddenFileStore`. A class asks only for what it uses.
+
+**Dependency inversion.** Domain and services depend on ports (interfaces). Adapters implement them with Obsidian's API. The Obsidian API is never imported outside `adapters/` and `ui/`, which is what makes the domain and services testable in plain Node.
+
+**OOP practices.** Behavior sits with the state it uses: a `Schema` validates and diffs itself. Composition over inheritance (one abstract `PropertyType` at most, with small concrete classes). Immutable value objects for `SchemaDiff` and `EntityRef`. Constructor injection from one composition root in `main.ts`; no DI framework and no singletons. Observer pattern through an `EventBus` for "schema-changed", so template sync and base regeneration react without the schema code knowing them.
+</detail>
+
+<object name="EntityType" type="thing" id="entity-type">
+  <has>
+  - A stable `id`, display name, icon, folder (under the entities root), and a <ref id="schema"/>.
+  - A reference to its template note and its base file.
+  </has>
+  <can>
+  - Report where a new entity of this type goes (`folderFor(name)`).
+  - Recognize whether a note belongs to it.
+  </can>
+  <rule>The folder must be inside the entities root; ids never change after creation.</rule>
+</object>
+
+<object name="Schema" type="thing" id="schema">
+  <has>
+  - A version number and an ordered list of <ref id="property-definition"/> items.
+  </has>
+  <can>
+  - Validate a frontmatter object and fill in defaults.
+  - Compare itself with a newer schema and return a <ref id="schema-diff"/>.
+  </can>
+  <rule>Property ids and keys are unique within a schema. A diff is computed from ids, so a renamed key is a rename.</rule>
+</object>
+
+<object name="PropertyDefinition" type="thing" id="property-definition">
+  <has>
+  - An id, key, label, a <ref id="property-type"/> id, required flag, default value, and type-specific options (select choices, target entity type, allow multiple).
+  </has>
+  <rule>A reference property must name an existing entity type; deleting that type is blocked while references remain, or must be confirmed.</rule>
+</object>
+
+<object name="PropertyType" type="system" id="property-type">
+  <has>
+  - Implementations: text, long text, number, checkbox, date, datetime, select, multi-select, URL, entity reference.
+  </has>
+  <can>
+  - Validate and coerce a value, give its default, produce a base column, and build its form field in the edit modal.
+  </can>
+  <rule>New kinds are added by registering a class; no switch on type names exists elsewhere.</rule>
+</object>
+
+<object name="SchemaDiff" type="thing" id="schema-diff">
+  <has>
+  - A list of operations: add, remove, rename, retype, reorder, default change.
+  </has>
+  <can>
+  - Summarize itself for the preview and say whether any operation is destructive.
+  </can>
+  <rule>Immutable once created.</rule>
+</object>
+
+<object name="MigrationService" type="system" id="migration-service">
+  <has>
+  - A planner (dry run against all entities of a type), a runner, and an undo log.
+  </has>
+  <can>
+  - Apply a <ref id="schema-diff"/> to every entity of the type in batches, with progress, and roll it back from the log.
+  </can>
+  <rule>
+  - Runs one migration at a time.
+  - Changes frontmatter only, through <ref id="vault-gateway"/>.
+  - Ignores its own file-modify events so it does not trigger itself.
+  </rule>
+</object>
+
+<object name="EntityRepository" type="system" id="entity-repository">
+  <can>
+  - List, find (by name, alias, fuzzy), create, rename and read the properties of entities, using the metadata cache for reads.
+  - Resolve unique file names and sanitize illegal characters.
+  </can>
+  <rule>Never scans the whole vault; works from the entities root and the metadata cache.</rule>
+</object>
+
+<object name="EntityResolver" type="system" id="entity-resolver">
+  <can>
+  - Parse typed input such as `Person: Alice` into a type and a name, and decide between "open existing" and "create new".
+  </can>
+</object>
+
+<object name="TemplateSync" type="system" id="template-sync">
+  <has>
+  - A <ref id="template-engine"/> and the managed-block markers.
+  </has>
+  <can>
+  - Rewrite the frontmatter block of each type's template when the schema changes, keeping the user's body.
+  - Render a new entity note from the template.
+  </can>
+</object>
+
+<object name="TemplateEngine" type="system" id="template-engine">
+  <has>
+  - Implementations: a Templater adapter and a built-in renderer.
+  </has>
+  <can>
+  - Render a template into note content for a given entity.
+  </can>
+  <rule>Chosen at runtime by availability and the user's setting; the Templater adapter checks for the plugin before every call and fails with a clear message.</rule>
+</object>
+
+<object name="BaseGenerator" type="system" id="base-generator">
+  <can>
+  - Produce the `.base` file for an entity type from its schema and write it to the bases folder.
+  - Detect a user-edited base by hash and write a sibling file instead of overwriting.
+  </can>
+</object>
+
+<object name="EntityPicker" type="system" id="entity-picker">
+  <has>
+  - A type step and an entity step, a multi-select state, and a "create new" row.
+  </has>
+  <can>
+  - Return a list of chosen or newly created entities to its caller: the open-in-modal command, the insert-link command, the URI handler, or a script.
+  </can>
+  <rule>The same class serves every caller; callers differ only in what they do with the result.</rule>
+</object>
+
+<object name="LinkInserter" type="system" id="link-inserter">
+  <can>
+  - Build links from the settings (wikilink with or without alias, path style) and insert them at the cursor, or copy them.
+  </can>
+</object>
+
+<object name="UriHandler" type="system" id="uri-handler">
+  <can>
+  - Register `obsidian://schema-manager` and route `action` values (open, create, link, edit-schema, open-base, validate, sync) to the same services the commands use.
+  </can>
+  <rule>Checks the automation settings before any mutating action, and returns errors as a notice, never an unhandled throw.</rule>
+</object>
+
+<object name="VaultGateway" type="system" id="vault-gateway">
+  <has>
+  - Ports: file reader, file writer, frontmatter editor, hidden file store.
+  - The Obsidian implementation (`vault.adapter`, `fileManager.processFrontMatter`, `metadataCache`) and an in-memory fake for tests.
+  </has>
+</object>
+
+<object name="SchemaStore" type="system" id="schema-store">
+  <can>
+  - Load and save schema JSON in the hidden folder, validate it on load, and migrate older file formats.
+  </can>
+  <rule>A corrupt or newer-format file is reported and skipped, never overwritten.</rule>
+</object>
+
+<object name="PluginDetector" type="system" id="plugin-detector">
+  <can>
+  - Report whether Templater (and any other integration) is installed and enabled, and give the notice and listing link when it is not.
+  </can>
+</object>
+
+<object name="SettingsTab" type="system" id="settings-tab">
+  <can>
+  - Render the sections listed under settings, validate input, and save through the plugin.
+  </can>
+</object>
+
+<world>
+- Dependency direction: `ui` and `commands` use `services`; `services` use `domain` and ports; `adapters` implement ports; only `main.ts` knows all of them.
+- A schema save runs: editor modal builds a new <ref id="schema"/>, which yields a <ref id="schema-diff"/>, previewed, then applied by <ref id="migration-service"/>. When it finishes the `EventBus` announces "schema-changed", and <ref id="template-sync"/> and <ref id="base-generator"/> each react.
+- <ref id="entity-picker"/> is the one entry point for choosing entities. The open, insert-link and URI paths all call it.
+- <ref id="entity-resolver"/> and <ref id="entity-repository"/> decide where a new note is created, so no path ever uses Obsidian's default new-note folder.
+- Reference properties link entity types together; the <ref id="schema"/> validation checks that targets exist.
+- Mobile: no Node or Electron APIs, so `isDesktopOnly` stays `false`.
+</world>
+
+<architecture>
+Source layout (target):
+
+<example name="Layout"><![CDATA[
+src/
+  main.ts                    # lifecycle + composition root only
+  domain/                    # pure TS, no obsidian import
+    EntityType.ts  Schema.ts  PropertyDefinition.ts  SchemaDiff.ts
+    properties/              # one file per PropertyType + PropertyTypeRegistry.ts
+  ports/                     # interfaces: FileReader, FileWriter, FrontmatterEditor,
+                             # HiddenFileStore, TemplateEngine, Notifier, Clock
+  services/
+    SchemaRegistry.ts  SchemaStore.ts  EntityRepository.ts  EntityResolver.ts
+    migration/ (MigrationPlanner.ts, MigrationRunner.ts, UndoLog.ts)
+    TemplateSync.ts  BaseGenerator.ts  LinkInserter.ts  EventBus.ts
+  adapters/                  # the only place the obsidian API is used for data
+    ObsidianVaultGateway.ts  TemplaterEngine.ts  BuiltinTemplateEngine.ts
+    PluginDetector.ts
+  ui/
+    EntityPickerModal.ts  EntityEditModal.ts  SchemaEditorModal.ts
+    MigrationPreviewModal.ts  fields/ (one renderer per PropertyType)
+    settings/ (SettingsTab.ts + one file per section)
+  commands/                  # CommandRegistry.ts + one file per command
+  api/                       # UriHandler.ts, PublicApi.ts
+  settings.ts                # interface, defaults, versioned load/migrate
+tests/                       # mirrors src/; fakes in tests/fakes/
+docs/                        # architecture.md, decisions/, settings.md, automation.md
+]]></example>
+
+Files stay near 300 lines; no `utils` or `helpers` modules.
+
+Stored on disk:
+- Vault root hidden folder `.schema-manager/`: `schemas/TYPE_ID.json`, `migrations/TIMESTAMP.json` (undo logs), `index.json` if needed.
+- Visible, because Obsidian and Templater need them there: `Entities/TYPE/` notes, the templates folder, the bases folder.
+- `.obsidian/plugins/PLUGIN_ID/data.json`: settings.
+</architecture>
+
+<object name="Commands and URI" type="system" id="automation-surface">
+  <has>
+  - Commands (stable IDs): `openEntity`, `insertEntityLink`, `createEntity`, `editEntityType`, `manageEntityTypes`, `syncTemplates`, `regenerateBases`, `openBase`, `validateEntities`, `undoLastMigration`.
+  - URI actions: the same set with parameters for type, name, entity, fields, and an optional `x-success` style callback (inferred).
+  - A public `api`: `pickEntities`, `createEntity`, `openEntity`, `getSchema`, available to Templater user scripts and other plugins.
+  </has>
+  <rule>Command IDs and URI action names are API once released; never renamed.</rule>
+</object>
+
+<detail name="settings">
+The settings tab uses headings per section, with sentence-case labels and short descriptions.
+
+**Status (top)**
+- Templater: installed / enabled / missing, with a link; number of entity types; last migration.
+
+**General**
+- Entities root folder (folder suggest, validated).
+- Type frontmatter key (default `entityType`).
+- Note naming: allowed characters, whether to add the type as a suffix on collisions.
+- After creating: open the edit modal / open the note / do nothing.
+
+**Entity types**
+- A list; each row shows name, icon, folder, entity count, and buttons for edit schema, open base, sync, delete. Add, reorder.
+- Import and export of schemas as JSON.
+
+**Schema changes**
+- Preview before applying (default on).
+- Back up affected notes before a migration (inferred; default on).
+- Removed property policy: ask / keep / delete.
+- Auto-apply to entities on save vs apply manually.
+
+**Templates**
+- Engine: auto / Templater / built-in.
+- Templates folder; sync templates automatically on schema change.
+
+**Bases**
+- Create automatically; bases folder; regenerate on schema change; default view and sort; never overwrite edited bases.
+
+**Picker and links**
+- Multi-select by default; recently used first; remember last type; show type chips.
+- Link format (wikilink, with alias, path); separator for multiple links (comma, newline, list item).
+- Quick-create syntax on/off; editor suggest on/off and its trigger character.
+
+**Automation**
+- Enable URI handler; allow mutating URI actions; confirm before URI mutations; log automation calls.
+
+**Advanced**
+- Hidden schema folder name; validate all entities; rebuild caches; debug logging; reset to defaults.
+
+Settings are typed, have defaults and validation, and carry a version number so older `data.json` files are migrated on load.
+</detail>
+
+<constraints>
+- TypeScript with `strict`, no `any`, no `@ts-ignore`.
+- Follow AGENTS.md: small `main.ts`, `register*` helpers for cleanup, stable command IDs, no committed build output, local-first, no telemetry, no network calls.
+- Read and write only inside the vault. Never touch note bodies during a migration.
+- Do not slow startup: lazy-load modals, build the entity index from the metadata cache on demand, and debounce vault events.
+- Destructive operations (remove property, delete type) always preview and confirm.
+- Never commit `main.js`, `node_modules/`, symlinks or secrets.
+</constraints>
+
+<integrations with="Templater">
+Detect at runtime through the plugin registry and call its API for rendering templates and creating notes from them. Use no import of its code. A missing or disabled plugin falls back to the built-in renderer and shows the status in settings.
+</integrations>
+
+<integrations with="Obsidian Bases">
+Generate `.base` files and open them with the normal file API. Minimum Obsidian version is 1.9.0. The file format is still to be checked against the current documentation.
+</integrations>
+
+<testing>
+- Runner: Vitest. The `obsidian` module is aliased to a small stub; domain and services run against the in-memory `VaultGateway` fake.
+- Unit: every `PropertyType`, `Schema` validation and diff, `SchemaDiff` summaries, `EntityResolver` parsing, path and name sanitizing, `LinkInserter` formats, `UriHandler` parsing and permission checks, settings migration, base and template generation (snapshot).
+- Service: `MigrationRunner` for each operation, with undo, with a failing file mid-batch, and with a partial run; `EntityRepository` creation in the right folder; `TemplateSync` preserving the body.
+- UI: light tests for the picker state (multi-select, create row) and the field renderers; no pixel tests.
+- Manual checklist in `docs/` for what cannot be automated: install in a test vault, Templater present and absent, mobile.
+- Coverage target (decided): 80% lines on `domain/` and `services/`, enforced in CI. `npm test` and `npm run lint` run in GitHub Actions.
+</testing>
+
+<decisions>
+- Build tool: Vite. `package.json` already uses `vite` scripts, so the old `esbuild.config.mjs` goes and a `vite.config.ts` replaces it.
+- Plugin identity: `manifest.json` still has the sample id `sample-plugin`. It changes to a real id (proposed `schema-manager`) before any release.
+- Schema storage: a hidden vault folder, so schemas travel with the vault and can be versioned in git. Whether Obsidian Sync carries dot-folders is unverified and is a known risk; export and import covers it.
+- Settings storage: standard `data.json`, because it is the Obsidian convention.
+- Reference values are stored as wikilinks, for backlinks and the graph.
+- Property ids are separate from keys, so renames migrate cleanly.
+- Dependency injection by hand from `main.ts`; no framework.
+- Naming (decided): camelCase for everything referred to in code: frontmatter keys (the entity type key defaults to `entityType`), property ids and keys (suggested from the label), entity type ids, settings fields, command IDs, URI actions and parameters. Exception: the plugin id in `manifest.json` stays kebab-case, `schema-manager`, as Obsidian expects.
+- Notes created outside the plugin are left alone (see R8); `minAppVersion` is `1.9.0`.
+- Coverage gate is 80% on `domain/` and `services/`.
+- Entities of a type may live at any depth under the type's folder.
+- Templater is optional, with a built-in fallback.
+</decisions>
+
+<detail name="documentation">
+README (install, quick start, screenshots), CHANGELOG (Keep a Changelog format), `docs/architecture.md` (layers, diagrams, flows above), `docs/decisions/NNNN-title.md` (context, decision, consequences), `docs/settings.md`, `docs/automation.md` (commands, URI, API with examples).
+</detail>
+
+</project>
