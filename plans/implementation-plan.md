@@ -24,9 +24,9 @@ Source of truth for scope: `project.devlang`. This file turns it into ordered wo
 | 4 | Migration, templates, bases and links | Done (committed) |
 | 5 | Obsidian adapters | Done (committed 4f95cdf, manual vault checks pending) |
 | 6 | UI and commands | Done (committed a7407e7, not yet tried in Obsidian; `Type: Name` syntax and editor suggest not built) |
-| 7 | Settings tab | Done except the Automation section (needs the Phase 8 settings). Committed 3e39d37 and 3b97f02. Not tried in Obsidian. Not built: editable `entityTypeKey`, "open folder", file export |
-| 8 | Automation surface | Core done and committed (3a8da8e): `UriHandler`, `PublicApi`, 11 tests. Not wired into `main.ts` or `compose.ts`; settings `allowUriMutations` and `confirmUriMutations` and the Automation section are not added |
-| 9 | Testing and documentation | Not started |
+| 7 | Settings tab | Done (committed 3e39d37 and 3b97f02; Automation section uncommitted). Not tried in Obsidian. Not built: editable `entityTypeKey`, "open folder", file export |
+| 8 | Automation surface | Done and wired (core committed 3a8da8e; wiring, `allowUriMutations`/`confirmUriMutations` and the Automation section uncommitted). Not tried in Obsidian. Known limits: the URI `query` parameter is ignored by the picker adapter; `createEntity` ignores `templatePath` |
+| 9 | Testing and documentation | In progress (docs pages drafted; test gaps and `docs/architecture.md` open) |
 | 10 | Integration validation | Not started |
 
 ## Summary
@@ -227,13 +227,13 @@ Pilot first: implement one operation (rename a property) end to end through plan
 
 ## Phase 7: Settings tab
 
-- [ ] `ui/settings/SettingsTab.ts` plus one file per section: Status, General, Entity types, Schema changes, Templates, Bases, Picker and links, Automation, Advanced. Folder suggest with validation; schema import and export.
+- [x] `ui/settings/SettingsTab.ts` plus one file per section: Status, General, Entity types, Schema changes, Templates, Bases, Picker and links, Automation, Advanced. Folder suggest with validation; schema import and export.
 - Verify: reload and confirm settings persist; an older `data.json` migrates.
 
 ## Phase 8: Automation surface
 
-- [ ] `api/UriHandler.ts`: `obsidian://schema-manager?action=...`; mutating actions gated by automation settings; errors become notices.
-- [ ] `api/PublicApi.ts`: `pickEntities`, `createEntity`, `openEntity`, `getSchema`.
+- [x] `api/UriHandler.ts`: `obsidian://schema-manager?action=...`; mutating actions gated by automation settings; errors become notices.
+- [x] `api/PublicApi.ts`: `pickEntities`, `createEntity`, `openEntity`, `getSchema`.
 - Tests: URI parsing; permission checks with mutation disabled; confirmation path.
 
 ## Phase 9: Testing and documentation
@@ -248,12 +248,12 @@ Tests:
 - [ ] Coverage gate: 80% lines on `domain/` and `services/`.
 
 Documentation:
-- [ ] `README.md`: install, quick start.
-- [ ] `CHANGELOG.md`: Keep a Changelog format, in step with `docs/decisions/`.
+- [x] `README.md`: install, quick start.
+- [x] `CHANGELOG.md`: Keep a Changelog format, in step with `docs/decisions/`.
 - [ ] `docs/architecture.md`: layers and flows.
 - [ ] `docs/decisions/NNNN-*.md`: one ADR per decision in the devlang, each matched by a changelog entry.
-- [ ] `docs/settings.md`, `docs/automation.md`.
-- [ ] `docs/manual-test-checklist.md`: Templater present and absent, mobile, large vault.
+- [x] `docs/settings.md`, `docs/automation.md`.
+- [x] `docs/manual-test-checklist.md`: Templater present and absent, mobile, large vault.
 - [ ] Update `AGENTS.md`: it still says esbuild is required.
 
 ## Phase 10: Integration validation
@@ -294,3 +294,4 @@ Documentation:
 - 2026-11-06: Phase 7 finished except Automation (committed 3b97f02). Added Entity types, Schema import/export, General and Advanced sections; `SchemaPorter` (versioned envelope, validate-all-then-write, rollback on failed save, no note migration); folder field with suggestions in the schema editor; `TypeIdentityCheck` moved to `src/services`. Export is clipboard only; "open folder" not built (no public API); `entityTypeKey` stays fixed. 460 tests, 98% line coverage, tsc, build clean, lint 1 accepted warning. Not tried in Obsidian (FolderSuggest, TextAreaModal, list redraws, clipboard untested).
 - 2026-11-06: Phase 8 core committed as 3a8da8e (new files only, 11 tests). Only `create` mutates; refused when `allowMutations` is false, confirmed when `confirmMutations` is true; permissions are re-read on every request. Wiring still to do: `registerObsidianProtocolHandler('schema-manager', ...)` in `main.ts`; build `PublicApi` and `UriHandler` in `compose.ts` (picker adapter over `dialogs.picker`, `showSchema` opens the schema editor); expose the API as `plugin.api`; add settings `allowUriMutations` (false) and `confirmUriMutations` (true) with a settings version bump and migration test; Automation section in the tab.
 - 2026-11-06: ADR 0005 (schema edit flow) written, `AGENTS.md` esbuild line corrected to Vite, ADR index fixed (0004 and 0005); uncommitted. ADR claims about `validateForSave` and the `NON_MIGRATING` skip were not checked against the code.
+- 2026-11-06: Phase 8 wired, uncommitted: `src/composeApi.ts` builds `PublicApi` and `UriHandler` (permissions re-read from settings on each request), `main.ts` registers the `schema-manager` protocol handler and sets `plugin.api`, settings v2 adds `allowUriMutations` (default off) and `confirmUriMutations` (default on), `AutomationSection` added. 469 tests, tsc and build clean, lint one accepted warning. Not tried in Obsidian. Phase 9 started: wrote `docs/settings.md`, `docs/automation.md`, `docs/manual-test-checklist.md`, README and a CHANGELOG entry. ADR 0005 checked against `EntityTypeEditing.ts` and `SchemaStore.ts`: `validateForSave` and the `NON_MIGRATING` (reorder, defaultChange) skip are accurate; corrected step 1, because an empty diff with changed name or folder still saves.

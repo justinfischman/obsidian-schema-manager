@@ -1,0 +1,22 @@
+# Settings
+
+Open **Settings → Community plugins → Schema Manager**. Settings are stored in the plugin's `data.json` (settings version 2). Invalid or missing values fall back to the defaults; an older file with a `typeKey` field is migrated to `entityTypeKey`. Source: `src/settings.ts`.
+
+| Section | Option | Default | Effect |
+| --- | --- | --- | --- |
+| Status | (read only) | | Number of entity types and whether Templater is enabled. |
+| General | Version, Entity type key | | Display only. The key is `entityType` and cannot be edited, because the repository and schema editor use it directly. |
+| Entity types | list | | Edit an entity type, or add one. |
+| Schema changes | Removed properties | Ask each time | What happens to a removed property's values in notes: ask, keep, or delete. |
+| Schema changes | Back up notes before migrating | On | Copies each note to the plugin's hidden storage before it is changed. |
+| Schema changes | Notes per migration batch | 50 | Whole number above zero. Smaller batches use less memory. |
+| Templates | Template engine | Use Templater when it is enabled | Also: always Templater, always the built-in engine. |
+| Templates | Update templates when a schema changes | On | Syncs templates after a schema change. |
+| Bases | Regenerate bases when a schema changes | On | Rewrites generated `.base` files after a schema change. |
+| Picker and links | Inserted link style | Wikilink | `[[Note]]`, `[[Note\|Name]]` or `[[Folder/Note]]`. |
+| Import and export | Export / Import entity types | | Export copies all entity types and schemas to the clipboard as JSON. Import adds or overwrites types; it is validated and all-or-nothing, and it does not migrate notes. |
+| Automation | Allow link actions that change notes | Off | Lets `obsidian://` links create notes. See [automation](automation.md). |
+| Automation | Confirm before running | On | Asks before a link creates a note. Disabled while the option above is off. |
+| Advanced | Reset settings to defaults | | Restores every option. Entity types, schemas and notes are not touched. |
+
+Not built yet: editable entity type key, an "open folder" button, file export.

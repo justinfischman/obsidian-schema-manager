@@ -1,0 +1,43 @@
+# Automation
+
+Two surfaces let links and other plugins drive Schema Manager: an `obsidian://` URI and a JavaScript API. Neither has been tried in a running Obsidian yet (see the [manual checklist](manual-test-checklist.md)).
+
+## URI actions
+
+Form: `obsidian://schema-manager?action=<action>&type=<entity type id>&...`. Parameter values must be URL-encoded. Source: `src/api/UriHandler.ts`.
+
+| Action | Required parameters | Optional | What it does | Changes notes |
+| --- | --- | --- | --- | --- |
+| `pick` | `type` | `query` | Shows the entity picker for the type and opens the chosen note. | No |
+| `open` | `type`, `name` | | Opens the entity whose name or alias matches exactly; a notice if none. | No |
+| `schema` | `type` | | Opens the schema editor for the type. | No (editing is still confirmed in the editor) |
+| `create` | `type`, `name` | | Creates a note of the type (a taken name gets a numeric suffix) and opens it. | Yes |
+
+Missing `action` or a missing required parameter, an unknown action, or an unknown entity type produces an error notice; the handler never throws.
+
+Known limits: `query` is accepted but the picker ignores it, and `create` does not use a template path.
+
+## Gating of changes
+
+Only `create` changes notes. Permissions are read from settings on every request, so a change takes effect immediately.
+
+| Allow link actions that change notes | Confirm before running | Result of `create` |
+| --- | --- | --- |
+| Off (default) | any | Refused with a notice pointing to the automation settings. |
+| On | On (default) | A dialog asks "A link wants to create ... Allow it?"; declining does nothing. |
+| On | Off | Runs without asking. |
+
+## Public API
+
+Other plugins can reach it as `app.plugins.plugins['schema-manager'].api` once the plugin has loaded (it is `undefined` before then). Source: `src/api/PublicApi.ts`. The API is not gated by the automation settings; it is for code already running in your vault.
+
+| Method | Returns | Notes |
+| --- | --- | --- |
+| `pickEntities(typeId, query = '')` | `Promise<EntityRef \| undefined>` | `undefined` when the picker is dismissed. |
+| `createEntity(typeId, name)` | `Promise<EntityRef>` | Throws `ApiError` for an empty name or unknown type. Does not open the note. |
+| `openEntity(typeId, name)` | `Promise<EntityRef>` | Opens the note; throws `ApiError` when none matches. |
+| `getSchema(typeId)` | `EntityType` | Throws `ApiError` for an unknown type. |
+
+## Security note
+
+Any app or web page that can trigger an `obsidian://` link can run the read-only actions. Leave the mutation setting off unless you use automation that creates notes, and keep confirmation on when links come from sources you do not control. The plugin makes no network requests and touches only vault files.

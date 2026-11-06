@@ -7,7 +7,7 @@ Editing an entity type can rewrite many notes. If the schema were saved first, a
 
 ## Decision
 `EntityTypeEditing` (`src/commands/EntityTypeEditing.ts`) runs these steps in order:
-1. The editor returns the edited schema, which is diffed against the stored one. An empty diff stops here.
+1. The editor returns the edited schema, which is diffed against the stored one. An empty diff skips steps 2 to 4: with no metadata change (name, folder) it stops with "No changes to save", otherwise it goes straight to the save in step 5.
 2. `schemaStore.validateForSave` checks everything `save` would reject, before any note is touched.
 3. If the diff holds a migrating operation, the planner builds a plan and the preview dialog asks for confirmation. A declined preview ends the edit.
 4. `MigrationRunner.run` migrates the notes and records `schemaBefore`, a snapshot of the previous schema file ([ADR 0004](0004-migration-safety.md)). A failed note stops the edit before the save.
