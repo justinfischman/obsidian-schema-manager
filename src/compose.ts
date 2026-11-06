@@ -1,3 +1,6 @@
+import type { PublicApi } from './api/PublicApi';
+import type { UriHandler } from './api/UriHandler';
+import { composeApi } from './composeApi';
 import { parseYaml, type App } from 'obsidian';
 import { BuiltinTemplateEngine } from './adapters/BuiltinTemplateEngine';
 import { FlagChangeSuppressor } from './adapters/FlagChangeSuppressor';
@@ -40,6 +43,10 @@ export interface Composition {
 	readonly entityTypes: EntityTypesSource;
 	/** Schema export and import for the settings tab. */
 	readonly schemaPort: SchemaPortActions;
+	/** The surface other plugins call. */
+	readonly api: PublicApi;
+	/** Handles obsidian://schema-manager requests. */
+	readonly uri: UriHandler;
 	readonly confirm: (message: string) => Promise<boolean>;
 	/** Reads the schema files and fills the registry. */
 	readonly loadTypes: () => Promise<void>;
@@ -169,7 +176,20 @@ export function compose(app: App, settings: () => SchemaManagerSettings): Compos
 		},
 	};
 
+	const { api, uri } = composeApi({
+		picker: dialogs.picker,
+		repository,
+		schemas,
+		settings,
+		notifier,
+		confirm: context.confirm,
+		openFile: context.openFile,
+		editSchema: (id) => entityTypes.edit(id),
+	});
+
 	return {
+		api,
+		uri,
 		commands: new CommandRegistry(context),
 		automation,
 		entityTypes,

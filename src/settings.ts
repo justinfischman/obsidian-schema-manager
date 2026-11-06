@@ -1,4 +1,4 @@
-export const settingsVersion = 1;
+export const settingsVersion = 2;
 
 export type RemovedPropertyPolicy = 'ask' | 'keep' | 'delete';
 export type TemplateEngine = 'auto' | 'templater' | 'builtin';
@@ -14,6 +14,10 @@ export interface SchemaManagerSettings {
 	readonly migrationBatchSize: number;
 	readonly syncTemplatesOnChange: boolean;
 	readonly regenerateBasesOnChange: boolean;
+	/** Lets obsidian:// links create notes. */
+	readonly allowUriMutations: boolean;
+	/** Asks before a link creates a note. */
+	readonly confirmUriMutations: boolean;
 }
 
 export const DEFAULT_SETTINGS: SchemaManagerSettings = {
@@ -26,6 +30,8 @@ export const DEFAULT_SETTINGS: SchemaManagerSettings = {
 	migrationBatchSize: 50,
 	syncTemplatesOnChange: true,
 	regenerateBasesOnChange: true,
+	allowUriMutations: false,
+	confirmUriMutations: true,
 };
 
 const POLICIES: readonly RemovedPropertyPolicy[] = ['ask', 'keep', 'delete'];
@@ -72,6 +78,8 @@ export function loadSettings(raw: unknown): SchemaManagerSettings {
 		backupBeforeMigration: flag(data.backupBeforeMigration, DEFAULT_SETTINGS.backupBeforeMigration),
 		syncTemplatesOnChange: flag(data.syncTemplatesOnChange, DEFAULT_SETTINGS.syncTemplatesOnChange),
 		regenerateBasesOnChange: flag(data.regenerateBasesOnChange, DEFAULT_SETTINGS.regenerateBasesOnChange),
+		allowUriMutations: flag(data.allowUriMutations, DEFAULT_SETTINGS.allowUriMutations),
+		confirmUriMutations: flag(data.confirmUriMutations, DEFAULT_SETTINGS.confirmUriMutations),
 		templateEngine: pick(data.templateEngine, ENGINES, DEFAULT_SETTINGS.templateEngine),
 		linkStyle: pick(data.linkStyle, LINK_STYLES, DEFAULT_SETTINGS.linkStyle),
 		migrationBatchSize:

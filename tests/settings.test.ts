@@ -17,6 +17,8 @@ describe('loadSettings', () => {
 			migrationBatchSize: 10,
 			syncTemplatesOnChange: false,
 			regenerateBasesOnChange: false,
+			allowUriMutations: true,
+			confirmUriMutations: false,
 		};
 		expect(loadSettings(valid)).toEqual(valid);
 	});
@@ -32,6 +34,8 @@ describe('loadSettings', () => {
 			migrationBatchSize: -2,
 			syncTemplatesOnChange: 'no',
 			regenerateBasesOnChange: 0,
+			allowUriMutations: 'yes',
+			confirmUriMutations: 1,
 			linkStyleExtra: 1,
 		});
 		expect(result).toEqual(DEFAULT_SETTINGS);
@@ -56,5 +60,15 @@ describe('loadSettings', () => {
 
 	it('ignores typeKey once at the current version', () => {
 		expect(loadSettings({ settingsVersion, typeKey: 'kind' }).entityTypeKey).toBe('entityType');
+	});
+
+	it('loads version 1 data without the link fields: defaults for them, other values kept', () => {
+		const result = loadSettings({ settingsVersion: 1, entityTypeKey: 'kind', linkStyle: 'path', migrationBatchSize: 7 });
+		expect(result.allowUriMutations).toBe(false);
+		expect(result.confirmUriMutations).toBe(true);
+		expect(result.entityTypeKey).toBe('kind');
+		expect(result.linkStyle).toBe('path');
+		expect(result.migrationBatchSize).toBe(7);
+		expect(result.settingsVersion).toBe(2);
 	});
 });
