@@ -19,7 +19,7 @@ Source of truth for scope: `project.devlang`. This file turns it into ordered wo
 |---|---|---|
 | 0 | Scaffold and build pilot | Done |
 | 1 | Domain | Done (d2dc3b8; spike follow-ups open) |
-| 2 | Ports and test fakes | Not started (next; waiting for user go-ahead) |
+| 2 | Ports and test fakes | Done (uncommitted, for review) |
 | 3 | Core services | Not started |
 | 4 | Migration, templates, bases and links | Not started |
 | 5 | Obsidian adapters | Not started |
@@ -177,9 +177,9 @@ Tests first for logic with real edge cases (coercion, diff, `folderFor`); keep t
 
 ## Phase 2: Ports and test fakes
 
-- [ ] `src/ports/`: `FileReader`, `FileWriter`, `FrontmatterEditor`, `HiddenFileStore`, `TemplateEngine`, `Notifier`, `Clock`.
-- [ ] `tests/fakes/InMemoryVault.ts`: implements all ports, with failure injection for partial-migration tests.
-- [ ] `tests/stubs/obsidian.ts`: minimal stubs so imports resolve.
+- [x] `src/ports/`: `FileReader`, `FileWriter`, `FrontmatterEditor`, `HiddenFileStore`, `TemplateEngine`, `Notifier`, `Clock`.
+- [x] `tests/fakes/InMemoryVault.ts`: backs all file ports, with failure injection for partial-migration tests. The ports share method names (`read`, `exists`), so one class cannot implement them all; the vault exposes facets `reader`, `writer`, `frontmatter`, `hiddenStore`. `FixedClock` and `RecordingNotifier` fakes added.
+- [x] `tests/stubs/obsidian.ts`: minimal stubs so imports resolve (already present from Phase 0; extend as adapters need).
 - Verify: fake round-trip test; the fake satisfies every port at compile time.
 
 ## Phase 3: Core services
@@ -284,3 +284,4 @@ Documentation:
 - 2026-11-06: Pilot confirmed by the user: built `main.js` loads in a vault and the Show version command works. Phase 0 closed; scaffold committed. Waiting for the go-ahead on Phase 1.
 - 2026-11-06: Phase 1 done, committed as d2dc3b8; plans/ and project.devlang committed afterwards. Pilot (`text`) reviewed, then 3 agents wrote the other 9 types and 1 wrote `Schema`, `EntityType`, `EntityRef`; main thread wrote the contracts and `SchemaDiff`. 68 tests pass, domain coverage 97% lines, typecheck and lint clean, no `obsidian` import in `src/domain/`. Spikes produced draft ADRs 0002 (Bases) and 0003 (Templater). Consequences: `minAppVersion` raised to 1.10.0 (Bases). Still unverified in a real vault: whether Obsidian keeps comments/unknown keys when it re-saves a `.base`, the view `sort:` key, and Templater behaviour while loading. Deferred: a default registry that registers all 10 types (composition root, Phase 3/`main.ts`); `project.devlang` not yet updated for the 1.10.0 minimum.
 - 2026-11-06: Plan reviewed and brought up to date before handing off to another agent. Phases 0 and 1 done and committed (f654e3f, 4227dd6, d2dc3b8, 3ced401); working tree clean. Next: Phase 2, not started, waiting for the user's go-ahead. Open items are in Open questions 1, 1a, 2, 3 and 5; `project.devlang` minimum version corrected to 1.10.0.
+- 2026-11-06: Phase 2 done, uncommitted. Seven ports in `src/ports/`; `InMemoryVault` with `failOn(operation, {skip, times})` injection; fake round-trip test. 74 tests pass, typecheck and lint clean. Deviation: facets instead of one class implementing all ports (method-name clash). `FrontmatterEditor` is read/update only. Phase 3 not started.
