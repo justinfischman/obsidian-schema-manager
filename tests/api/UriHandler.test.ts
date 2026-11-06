@@ -1,0 +1,150 @@
+import { beforeEach, describe, expect, it } from 'vitest';
+import {
+	parseUriRequest,
+	UriHandler,
+	UriRequestError,
+	type AutomationPermissions,
+	type UriTargets,
+} from '../../src/api/UriHandler';
+import { RecordingNotifier } from '../fakes/RecordingNotifier';
+
+class FakeTargets implements UriTargets {
+	readonly created: string[] = [];
+	readonly opened: string[] = [];
+	readonly schemas: string[] = [];
+	picked: { path: string } | undefined = { path: 'People/Ann.md' };
+
+	async pickEntities(): Promise<{ path: string } | undefined> {
+		return this.picked;
+	}
+	async createEntity(typeId: string, name: string): Promise<{ path: string }> {
+		this.created.push(`${typeId}:${name}`);
+		return { path: `${typeId}/${name}.md` };
+	}
+	async openEntity(typeId: string, name: string): Promise<unknown> {
+		this.opened.push(`${typeId}:${name}`);
+		return undefined;
+	}
+	async showSchema(typeId: string): Promise<void> {
+		this.schemas.push(typeId);
+	}
+}
+
+describe('parseUriRequest', () => {
+	it('parses each action', () => {
+		expect(parseUriRequest({ action: 'pick', type: 'person' })).toEqual({
+			action: 'pick',
+			type: 'person',
+			query: '',
+		});
+		expect(parseUriRequest({ action: 'create', type: 'person', name: 'Ann' })).toEqual({
+			action: 'create',
+			type: 'person',
+			name: 'Ann',
+		});
+		expect(parseUriRequest({ action: 'open', type: 'person', name: 'Ann' }).action).toBe('open');
+		expect(parseUriRequest({ action: 'schema', type: 'person' }).action).toBe('schema');
+	});
+
+	it('rejects a missing or unknown action and missing parameters', () => {
+		expect(() => parseUriRequest({})).toThrow(/Missing "action"/);
+		expect(() => parseUriRequest({ action: 'delete', type: 'x' })).toThrow(/Unknown action "delete"/);
+		expect(() => parseUriRequest({ action: 'create', type: 'person' })).toThrow(UriRequestError);
+		expect(() => parseUriRequest({ action: 'open', name: 'Ann' })).toThrow(/"type"/);
+		expect(() => parseUriRequest({ action: 'schema', type: '  ' })).toThrow(/"type"/);
+	});
+});
+
+describe('UriHandler', () => {
+	let targets: FakeTargets;
+	let notifier: RecordingNotifier;
+	let permissions: AutomationPermissions;
+	let answer: boolean;
+	let prompts: string[];
+	let opened: string[];
+	let handler: UriHandler;
+
+	beforeEach(() => {
+		targets = new FakeTargets();
+		notifier = new RecordingNotifier();
+		permissions = { allowMutations: true, confirmMutations: true };
+		answer = true;
+		prompts = [];
+		opened = [];
+		handler = new UriHandler({
+			targets,
+			notifier,
+			permissions: () => permissions,
+			confirm: async (message) => {
+				prompts.push(message);
+				return answer;
+			},
+			openFile: async (path) => {
+				opened.push(path);
+			},
+		});
+	});
+
+	it('refuses create when mutations are disabled, without asking', async () => {
+		permissions = { allowMutations: false, confirmMutations: true };
+		await handler.handle({ action: 'create', type: 'person', name: 'Ann' });
+		expect(targets.created).toEqual([]);
+		expect(prompts).toEqual([]);
+		expect(notifier.errors).toHaveLength(1);
+		expect(notifier.errors[0]).toMatch(/turned off/);
+	});
+
+	it('creates and opens after the user accepts', async () => {
+		await handler.handle({ action: 'create', type: 'person', name: 'Ann' });
+		expect(prompts).toHaveLength(1);
+		expect(prompts[0]).toContain('Ann');
+		expect(targets.created).toEqual(['person:Ann']);
+		expect(opened).toEqual(['person/Ann.md']);
+		expect(notifier.errors).toEqual([]);
+	});
+
+	it('does nothing but notify when the user declines', async () => {
+		answer = false;
+		await handler.handle({ action: 'create', type: 'person', name: 'Ann' });
+		expect(targets.created).toEqual([]);
+		expect(opened).toEqual([]);
+		expect(notifier.infos).toHaveLength(1);
+		expect(notifier.errors).toEqual([]);
+	});
+
+	it('skips the prompt when confirmation is off', async () => {
+		permissions = { allowMutations: true, confirmMutations: false };
+		await handler.handle({ action: 'create', type: 'person', name: 'Ann' });
+		expect(prompts).toEqual([]);
+		expect(targets.created).toEqual(['person:Ann']);
+	});
+
+	it('reads permissions on each request', async () => {
+		permissions = { allowMutations: false, confirmMutations: false };
+		await handler.handle({ action: 'create', type: 'person', name: 'A' });
+		permissions = { allowMutations: true, confirmMutations: false };
+		await handler.handle({ action: 'create', type: 'person', name: 'B' });
+		expect(targets.created).toEqual(['person:B']);
+	});
+
+	it('turns target failures and parse errors into notices', async () => {
+		permissions = { allowMutations: true, confirmMutations: false };
+		targets.createEntity = async () => {
+			throw new Error('Unknown entity type "x"');
+		};
+		await handler.handle({ action: 'create', type: 'x', name: 'A' });
+		await handler.handle({ action: 'bogus' });
+		expect(notifier.errors).toEqual(['Unknown entity type "x"', expect.stringContaining('Unknown action')]);
+	});
+
+	it('runs read-only actions even when mutations are disabled', async () => {
+		permissions = { allowMutations: false, confirmMutations: true };
+		await handler.handle({ action: 'pick', type: 'person' });
+		await handler.handle({ action: 'open', type: 'person', name: 'Ann' });
+		await handler.handle({ action: 'schema', type: 'person' });
+		expect(opened).toEqual(['People/Ann.md']);
+		expect(targets.opened).toEqual(['person:Ann']);
+		expect(targets.schemas).toEqual(['person']);
+		expect(notifier.errors).toEqual([]);
+	});
+});
