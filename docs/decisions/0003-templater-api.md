@@ -28,3 +28,8 @@ Schema-manager wants to create notes and sync frontmatter from templates. Templa
 - Whether `create_new_note_from_template` resolves `undefined` on user-visible errors only, or also throws.
 - Behaviour with `enabledPlugins` when Templater is installed but loading asynchronously at startup (wait for `app.workspace.onLayoutReady`).
 - Context7 was not available in this session; all findings come from curl of raw GitHub source and docs.
+
+## Implementation notes (Phase 5)
+- `TemplaterEngine` runs our `{{token}}` pass first, then Templater's `parse_template`, so output matches the fallback when Templater is absent. The target file is the template itself, so `tp.file.title` names the template; creation should move to `create_new_note_from_template` if that matters.
+- `RunMode` is injectable and defaults to 0 (unverified).
+- One notice per engine: install link when Templater is not listed as enabled, "still loading" when listed without an instance.
