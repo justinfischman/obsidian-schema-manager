@@ -109,8 +109,9 @@ export class MigrationPlanner {
 type RetypeOperation = Extract<DiffOperation, { kind: 'retype' }>;
 
 function evaluateAdd(property: PropertyDefinition, frontmatter: Frontmatter): Outcome {
-	if (property.defaultValue === undefined || Object.hasOwn(frontmatter, property.key)) return NONE;
-	return { kind: 'change', change: { kind: 'add', key: property.key, value: property.defaultValue } };
+	if (Object.hasOwn(frontmatter, property.key)) return NONE;
+	// A property without a default is still added, empty, so every note of the type has the key.
+	return { kind: 'change', change: { kind: 'add', key: property.key, value: property.defaultValue ?? null } };
 }
 
 function evaluateRename(fromKey: string, toKey: string, frontmatter: Frontmatter): Outcome {

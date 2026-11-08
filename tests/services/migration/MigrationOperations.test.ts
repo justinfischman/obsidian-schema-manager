@@ -71,9 +71,9 @@ describe('add', () => {
 		await expectUndoRestores(result.recordId, before);
 	});
 
-	it('skips when the property has no default', async () => {
+	it('adds an empty value when the property has no default', async () => {
 		const plan = await planner.plan('person', new SchemaDiff([{ kind: 'add', property: prop('status', 'text') }]));
-		expect(plan.notes).toEqual([]);
+		expect(plan.notes).toHaveLength(5);
 	});
 
 	it('writes an explicit null default', async () => {
