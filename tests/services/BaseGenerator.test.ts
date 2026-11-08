@@ -151,8 +151,14 @@ describe('BaseGenerator', () => {
 		},
 	);
 
-	it('refuses a type with no basePath', async () => {
-		await expect(generator.generate(makeType(null))).rejects.toThrow(/no basePath/);
+	it('writes the derived default path when no basePath is stored', async () => {
+		const result = await generator.generate(makeType(null));
+		expect(result.path).toBe('Library/Books.base');
+	});
+
+	it('refuses a type with no usable base path', async () => {
+		const type = new EntityType({ id: 'x', name: '...', folder: 'Library', schema: new Schema(1, []) });
+		await expect(generator.generate(type)).rejects.toThrow(/no usable base path/);
 	});
 
 	it('is idempotent when regenerated unchanged', async () => {

@@ -39,3 +39,33 @@ describe('EntityType.owns', () => {
 		expect(make('People/{name}').owns('Other/a.md', {})).toBe(false);
 	});
 });
+
+describe('EntityType.effectiveBasePath', () => {
+	const schema = new Schema(1, []);
+
+	it('prefers the stored path', () => {
+		const type = new EntityType({ id: 'p', name: 'Person', folder: 'People', schema, basePath: 'Bases/P.base' });
+		expect(type.effectiveBasePath).toBe('Bases/P.base');
+	});
+
+	it('derives <folder>/<name>.base and does not store it', () => {
+		const type = make('People/');
+		expect(type.effectiveBasePath).toBe('People/Person.base');
+		expect(type.basePath).toBeUndefined();
+	});
+
+	it('uses the vault root for a folder-less type', () => {
+		expect(make('').effectiveBasePath).toBe('Person.base');
+	});
+
+	it('sanitises the name', () => {
+		const type = new EntityType({ id: 'p', name: 'A/B: C', folder: 'X', schema });
+		expect(type.effectiveBasePath).toBe('X/A-B- C.base');
+	});
+
+	it('is undefined for an unsafe name or folder', () => {
+		expect(new EntityType({ id: 'p', name: '..', folder: 'X', schema }).effectiveBasePath).toBeUndefined();
+		expect(make('../x').effectiveBasePath).toBeUndefined();
+		expect(make('People/{name}').effectiveBasePath).toBeUndefined();
+	});
+});

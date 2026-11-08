@@ -35,6 +35,13 @@ describe('RegenerateBasesCommand', () => {
 		expect(command.id).toBe('regenerate-bases');
 	});
 
+	it('generates the derived default base for a type without a stored path', async () => {
+		const f = createFixture();
+		await new RegenerateBasesCommand(f.context).run();
+		expect(f.notifier.infos).toEqual(['Bases: 1 created']);
+		expect(await f.vault.reader.exists('Books/Book.base')).toBe(true);
+	});
+
 	it('warns when user edits force a sibling file', async () => {
 		const f = createFixture([bookType({ basePath: 'Bases/Book.base' })]);
 		f.vault.seedNote('Bases/Book.base', {}, 'my own base');

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { OpenEntityBaseCommand } from '../../src/commands/openEntityBase';
+import { EntityType } from '../../src/domain/EntityType';
 import { bookType, createFixture } from './CommandFixture';
 
 describe('OpenEntityBaseCommand', () => {
@@ -20,11 +21,18 @@ describe('OpenEntityBaseCommand', () => {
 		expect(f.notifier.infos).toEqual([]);
 	});
 
-	it('says when the type has no base path', async () => {
+	it('opens the derived default base when no base path is stored', async () => {
 		const f = createFixture();
 		f.script.choice = 'book';
 		await new OpenEntityBaseCommand(f.context).run();
-		expect(f.notifier.infos).toEqual(['Book has no base path']);
+		expect(f.opened).toEqual(['Books/Book.base']);
+	});
+
+	it('says when the type has no base path', async () => {
+		const f = createFixture([new EntityType({ id: 'book', name: '...', folder: 'Books', schema: bookType().schema })]);
+		f.script.choice = 'book';
+		await new OpenEntityBaseCommand(f.context).run();
+		expect(f.notifier.infos).toEqual(['... has no base path']);
 		expect(f.opened).toEqual([]);
 	});
 

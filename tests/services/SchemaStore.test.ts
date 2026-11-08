@@ -50,6 +50,14 @@ describe('SchemaStore', () => {
 		expect(notifier.errors).toEqual([]);
 	});
 
+	it('does not persist the derived base path', async () => {
+		await store.save(makeType());
+		const text = await vault.hiddenStore.read(PATH);
+		expect(text).not.toContain('basePath');
+		expect(text).not.toContain('.base');
+		expect((await store.loadAll())[0]?.basePath).toBeUndefined();
+	});
+
 	it('writes stable, 2-space JSON with formatVersion first', async () => {
 		await store.save(makeType());
 		const text = await vault.hiddenStore.read(PATH);

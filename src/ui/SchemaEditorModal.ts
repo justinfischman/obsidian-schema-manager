@@ -1,5 +1,5 @@
 import { ButtonComponent, Modal, Setting, type App } from 'obsidian';
-import { EntityType } from '../domain/EntityType';
+import { EntityType, derivedBasePath } from '../domain/EntityType';
 import type { PropertyDefinition } from '../domain/PropertyDefinition';
 import type { PropertyTypeRegistry } from '../domain/properties/PropertyTypeRegistry';
 import type { SchemaEditorDialog } from './contracts';
@@ -20,6 +20,8 @@ export class SchemaEditorModal extends Modal implements SchemaEditorDialog {
 	private draft: SchemaDraft | undefined;
 	private folder: FolderField | undefined;
 	private basePath: OptionalPathField | undefined;
+	private baseInput: HTMLInputElement | undefined;
+	private basePlaceholder: (() => string) | undefined;
 	private templatePath: OptionalPathField | undefined;
 	private type: EntityType | undefined;
 	private showProblems = false;
@@ -81,7 +83,7 @@ export class SchemaEditorModal extends Modal implements SchemaEditorDialog {
 			}
 		}
 		this.renderFolder(contentEl, folder);
-		this.renderPath(contentEl, 'Base path', 'The base file for this type. Leave blank for none.', 'Library/Books.base', basePath);
+		this.renderBasePath(contentEl, type, folder, basePath);
 		this.renderPath(contentEl, 'Template path', 'The template used for new notes. Leave blank for none.', 'Templates/Book.md', templatePath);
 		for (const property of draft.properties()) this.renderProperty(contentEl, draft, property);
 
@@ -114,9 +116,32 @@ export class SchemaEditorModal extends Modal implements SchemaEditorDialog {
 			.setName('Folder')
 			.setDesc('Where new notes of this type are created. Existing notes are not moved.')
 			.addText((text) => {
-				text.setValue(folder.value).onChange((v) => folder.set(v));
-				new FolderSuggest(this.app, text.inputEl, (path) => folder.set(path));
+				text.setValue(folder.value).onChange((v) => {
+					folder.set(v);
+					this.refreshBasePlaceholder();
+				});
+				new FolderSuggest(this.app, text.inputEl, (path) => {
+					folder.set(path);
+					this.refreshBasePlaceholder();
+				});
 			});
+	}
+
+	/** Blank means the default `<folder>/<name>.base`, shown as the placeholder and kept current as the folder changes. */
+	private renderBasePath(parent: HTMLElement, type: EntityType, folder: FolderField, field: OptionalPathField): void {
+		const placeholder = (): string => derivedBasePath(folder.value, type.name) ?? 'No default available';
+		this.basePlaceholder = placeholder;
+		new Setting(parent)
+			.setName('Base path')
+			.setDesc('The base file for this type. Leave blank to use the default.')
+			.addText((text) => {
+				this.baseInput = text.inputEl;
+				text.setPlaceholder(placeholder()).setValue(field.text).onChange((v) => field.set(v));
+			});
+	}
+
+	private refreshBasePlaceholder(): void {
+		if (this.baseInput && this.basePlaceholder) this.baseInput.placeholder = this.basePlaceholder();
 	}
 
 	private renderPath(parent: HTMLElement, name: string, desc: string, placeholder: string, field: OptionalPathField): void {

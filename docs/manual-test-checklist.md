@@ -52,6 +52,7 @@ Automated tests use fakes; none of the items below has been tried in Obsidian ye
 
 ## Schema editor paths
 - [ ] Edit an entity type, type `Library/Books.base` in **Base path** and save: the file appears and **Open entity base** opens it; an unsafe path such as `../x` shows an inline message and blocks save; Tab reaches both path fields and Ctrl/Cmd+Enter saves.
+- [ ] Edit an entity type with a blank **Base path**: the placeholder shows `<folder>/<Type name>.base` and follows the folder field; saving creates that file, and **Open entity base** opens it.
 
 ## Mobile
 - [ ] The plugin loads on iOS or Android (`isDesktopOnly` is false); modals fit the screen; clipboard export and import work; the picker is usable by touch.

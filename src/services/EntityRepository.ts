@@ -1,5 +1,6 @@
 import { EntityRef } from '../domain/EntityRef';
 import type { EntityType } from '../domain/EntityType';
+import { sanitizeFileName } from '../domain/safeFileName';
 import type { PropertyTypeRegistry } from '../domain/properties/PropertyTypeRegistry';
 import type { FileReader } from '../ports/FileReader';
 import type { FileWriter } from '../ports/FileWriter';
@@ -7,14 +8,9 @@ import type { Frontmatter, FrontmatterEditor } from '../ports/FrontmatterEditor'
 import type { SchemaRegistry } from './SchemaRegistry';
 
 const NAME_PLACEHOLDER = '{name}';
-const ILLEGAL_NAME_CHARS = /[\\/:*?"<>|#^[\]]/g;
 export const ENTITY_TYPE_KEY = 'entityType';
 const FENCE = '---';
 const SAFE_KEY = /^[A-Za-z_][A-Za-z0-9_ -]*$/;
-// eslint-disable-next-line no-control-regex -- control characters are exactly what this strips
-const CONTROL_CHARS = /[\u0000-\u001f\u007f-\u009f]/g;
-const RESERVED_DEVICE_NAME = /^(con|prn|aux|nul|com[1-9]|lpt[1-9])(\..*)?$/i;
-const MAX_NAME_LENGTH = 120;
 
 export class UnknownEntityTypeError extends Error {
 	constructor(readonly typeId: string) {
@@ -81,7 +77,7 @@ export class EntityRepository {
 	/** Creates a note in the type folder, with `content` instead of the generated frontmatter when given. A taken name gets " 2", " 3" and so on; the real ref is returned. */
 	async create(typeId: string, name: string, content?: string): Promise<EntityRef> {
 		const type = this.requireType(typeId);
-		const clean = sanitizeName(name);
+		const clean = sanitizeFileName(name);
 		const body = content ?? this.initialContent(type);
 		const taken = new Set((await this.list(typeId)).map((ref) => ref.name.toLowerCase()));
 		let unique = clean;
@@ -171,16 +167,6 @@ function isSubsequence(needle: string, haystack: string): boolean {
 		if (i === needle.length) return true;
 	}
 	return needle.length === 0;
-}
-
-function sanitizeName(name: string): string {
-	const trim = (value: string): string => value.replace(/^[.\s]+/, '').replace(/[.\s]+$/, '');
-	let clean = trim(
-		name.replace(CONTROL_CHARS, '').replace(ILLEGAL_NAME_CHARS, '-').replace(/\s+/g, ' '),
-	);
-	clean = trim(clean.slice(0, MAX_NAME_LENGTH));
-	if (clean === '') throw new Error('Entity name must not be empty');
-	return RESERVED_DEVICE_NAME.test(clean) ? `${clean}-` : clean;
 }
 
 function baseName(path: string): string {

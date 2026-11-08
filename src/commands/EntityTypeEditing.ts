@@ -148,7 +148,7 @@ export class EntityTypeEditing {
 		notifier.info(`Saved ${type.name}`);
 		// A schema change already regenerates the base through the automation; this covers a new or changed base path alone.
 		const schemaChanged = previous !== undefined && !previous.schema.diff(type.schema).isEmpty();
-		if (type.basePath !== undefined && type.basePath !== previous?.basePath && !schemaChanged) {
+		if (type.effectiveBasePath !== undefined && type.effectiveBasePath !== previous?.effectiveBasePath && !schemaChanged) {
 			await this.generateBase(type);
 		}
 	}

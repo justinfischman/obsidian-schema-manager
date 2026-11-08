@@ -21,14 +21,15 @@ export class OpenEntityBaseCommand implements Command {
 			notifier.error(`Unknown entity type: ${chosen}`);
 			return;
 		}
-		if (type.basePath === undefined) {
+		const basePath = type.effectiveBasePath;
+		if (basePath === undefined) {
 			notifier.info(`${type.name} has no base path`);
 			return;
 		}
 		try {
-			await openFile(type.basePath);
+			await openFile(basePath);
 		} catch (error) {
-			notifier.error(`Could not open ${type.basePath}: ${error instanceof Error ? error.message : String(error)}`);
+			notifier.error(`Could not open ${basePath}: ${error instanceof Error ? error.message : String(error)}`);
 		}
 	}
 }

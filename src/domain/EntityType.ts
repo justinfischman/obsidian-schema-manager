@@ -1,4 +1,6 @@
 import type { Schema } from './Schema';
+import { sanitizeFileName } from './safeFileName';
+import { filePathProblem } from '../services/safePaths';
 
 export interface EntityTypeInit {
 	readonly id: string;
@@ -34,6 +36,11 @@ export class EntityType {
 		Object.freeze(this);
 	}
 
+	/** The stored base path, else `<folder>/<name>.base` when that is a safe path; otherwise undefined. */
+	get effectiveBasePath(): string | undefined {
+		return this.basePath ?? derivedBasePath(this.folder, this.name);
+	}
+
 	/** Folder for a new entity. A `{name}` placeholder is replaced by the sanitised name. */
 	folderFor(name: string): string {
 		const clean = name.replace(ILLEGAL_PATH_CHARS, '-').trim();
@@ -54,6 +61,19 @@ export class EntityType {
 		const end = segments.findIndex((s) => s.includes(NAME_PLACEHOLDER));
 		return (end === -1 ? segments : segments.slice(0, end)).join('/');
 	}
+}
+
+/** The default base path for a type with this folder and name, or undefined when it would be unsafe. */
+export function derivedBasePath(folder: string, name: string): string | undefined {
+	let file: string;
+	try {
+		file = `${sanitizeFileName(name)}.base`;
+	} catch {
+		return undefined;
+	}
+	const trimmed = normalize(folder);
+	const path = trimmed === '' ? file : `${trimmed}/${file}`;
+	return filePathProblem(path) === null ? path : undefined;
 }
 
 function normalize(path: string): string {

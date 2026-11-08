@@ -163,6 +163,14 @@ describe('EditEntityTypeCommand', () => {
 		expect(f.notifier.infos.filter((m) => m === 'Another schema edit is in progress')).toHaveLength(1);
 	});
 
+	it('generates the default base on save when the folder changes and nothing is stored', async () => {
+		const f = setup((p) => [...p]);
+		f.script.schemaEdit = (type) => new EntityType({ ...type, folder: 'Library' });
+		await run(f);
+		expect(f.context.schemas.get('book')?.basePath).toBeUndefined();
+		expect(await f.vault.reader.exists('Library/Book.base')).toBe(true);
+	});
+
 	it('saves new base and template paths and writes the base file', async () => {
 		const f = setup((p) => [...p]);
 		f.script.schemaEdit = (type) => new EntityType({ ...type, basePath: 'Library/Books.base', templatePath: 'Templates/Book.md' });

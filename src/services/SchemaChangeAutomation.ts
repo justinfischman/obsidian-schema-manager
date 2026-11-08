@@ -41,7 +41,7 @@ export class SchemaChangeAutomation {
 					}
 				});
 			}
-			if (regenerateBasesOnChange && entityType.basePath !== undefined) {
+			if (regenerateBasesOnChange && entityType.effectiveBasePath !== undefined) {
 				await this.guard(`base of ${entityType.name}`, async () => {
 					const result = await this.bases.generate(entityType);
 					if (result.status === 'sibling-written') {

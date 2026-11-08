@@ -38,8 +38,8 @@ export class BaseGenerator {
 	}
 
 	async generate(type: EntityType): Promise<BaseGenerationResult> {
-		const path = type.basePath;
-		if (path === undefined) throw new Error(`Entity type "${type.id}" has no basePath`);
+		const path = type.effectiveBasePath;
+		if (path === undefined) throw new Error(`Entity type "${type.id}" has no usable base path`);
 		const problem = filePathProblem(path);
 		if (problem) throw new Error(`basePath ${problem}`);
 

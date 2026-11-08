@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { OpenBaseCommand } from '../../src/commands/openBase';
 import { ValidateEntitiesCommand } from '../../src/commands/validateEntities';
+import { EntityType } from '../../src/domain/EntityType';
 import { bookType, createFixture } from './CommandFixture';
 
 describe('OpenBaseCommand', () => {
@@ -22,8 +23,16 @@ describe('OpenBaseCommand', () => {
 		expect(f.opened).toEqual(['Bases/Book.base']);
 	});
 
-	it('explains when there is no note, no type or no base path', async () => {
+	it('opens the derived default base when no base path is stored', async () => {
 		const f = createFixture();
+		f.vault.seedNote('Books/Dune.md', {});
+		f.state.active = 'Books/Dune.md';
+		await new OpenBaseCommand(f.context).run();
+		expect(f.opened).toEqual(['Books/Book.base']);
+	});
+
+	it('explains when there is no note, no type or no base path', async () => {
+		const f = createFixture([new EntityType({ id: 'book', name: '...', folder: 'Books', schema: bookType().schema })]);
 		const command = new OpenBaseCommand(f.context);
 		await command.run();
 		f.vault.seedNote('Other/y.md', {});
@@ -35,7 +44,7 @@ describe('OpenBaseCommand', () => {
 		expect(f.notifier.infos).toEqual([
 			'Open a note first',
 			'This note does not belong to an entity type',
-			'Book has no base path',
+			'... has no base path',
 		]);
 		expect(f.opened).toEqual([]);
 	});

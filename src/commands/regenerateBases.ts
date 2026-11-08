@@ -13,7 +13,7 @@ export class RegenerateBasesCommand implements Command {
 		const problems: string[] = [];
 		let skipped = 0;
 		for (const type of schemas.list()) {
-			if (type.basePath === undefined) {
+			if (type.effectiveBasePath === undefined) {
 				skipped++;
 				continue;
 			}
