@@ -14,7 +14,7 @@ Automated tests use fakes; none of the items below has been tried in Obsidian ye
 - [ ] Bind a hotkey to **Quick create entity** in Settings → Hotkeys and run it.
 - [ ] Settings → Entity types: turn a type's toggle on; **Create <Type name>** appears in the palette without a reload, asks only for a name, creates and opens the note. Turn it off: the command disappears. Reload: the state persists.
 - [ ] Modal keys: multi picker (Enter or Space toggles, Ctrl/Cmd+Enter confirms, Esc cancels); TextAreaModal (Ctrl/Cmd+Enter submits, Enter adds a line); SchemaEditorModal (Ctrl/Cmd+Enter saves, Tab order, Esc cancels); focus lands in the first field; nothing needs the mouse.
-- [ ] Known: a default-created note does not use the type's `templatePath` body.
+- [ ] A type with a `templatePath`: create a note with **Create entity** (and `@@type:Name`): the note has the template's content, the entered property values and the type key. Rename the template file: creating shows a message and makes no note.
 
 ## Templater
 - [ ] Templater enabled: create an entity from a template with `<% %>` tags; the tags render.

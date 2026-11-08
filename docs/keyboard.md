@@ -59,4 +59,3 @@ Modals show a one-line hint at the bottom. The shortcut does not fire while a bu
 - In the inline popup, Enter picks the first item. The Create item is not preselected, so for a new name move down to it first. (Quick create does preselect it.)
 - The Create label uses straight quotes: Create "Dune".
 - If the text on the line changes while the note is being created, the note is still created but no link is inserted; a notice says so.
-- A note created by default does not take its body from the type's `templatePath`; it gets generated frontmatter (`src/services/EntityRepository.ts:82-98`).

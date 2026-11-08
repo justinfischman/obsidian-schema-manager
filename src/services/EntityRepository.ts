@@ -8,7 +8,7 @@ import type { SchemaRegistry } from './SchemaRegistry';
 
 const NAME_PLACEHOLDER = '{name}';
 const ILLEGAL_NAME_CHARS = /[\\/:*?"<>|#^[\]]/g;
-const ENTITY_TYPE_KEY = 'entityType';
+export const ENTITY_TYPE_KEY = 'entityType';
 const FENCE = '---';
 const SAFE_KEY = /^[A-Za-z_][A-Za-z0-9_ -]*$/;
 // eslint-disable-next-line no-control-regex -- control characters are exactly what this strips

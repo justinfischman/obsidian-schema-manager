@@ -60,14 +60,6 @@ describe('EntityCreator', () => {
 		expect(await f.vault.reader.exists('Books/Dune.md')).toBe(true);
 	});
 
-	it('does not render the type template into the note body', async () => {
-		const f = createFixture([bookType({ templatePath: 'Templates/Book.md' })]);
-		f.vault.seedNote('Templates/Book.md', {}, 'TEMPLATE BODY');
-		f.script.edit = { pages: 1 };
-		const created = await new EntityCreator(f.context).create(bookType({ templatePath: 'Templates/Book.md' }), 'Dune');
-		// Pins current behavior: the repository builds frontmatter only.
-		expect(f.vault.bodyOf(created!.ref.path)).not.toContain('TEMPLATE BODY');
-	});
 });
 
 describe('CreateTypedEntityCommand', () => {
