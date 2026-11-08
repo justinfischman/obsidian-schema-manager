@@ -12,6 +12,7 @@ import type {
 	EntityPickerDialog,
 	EntityPickerOptions,
 	LogLineDialog,
+	LogTypeEditorDialog,
 	MigrationConfirmation,
 	MigrationPreviewDialog,
 	PromptDialog,
@@ -23,6 +24,7 @@ import type { EntitySuggestions } from '../services/EntitySuggestions';
 import type { InlineEntityParser } from '../services/InlineEntityParser';
 import type { SchemaEditorTarget } from './SchemaEditorModal';
 import type { LogLineFormContext } from './state/LogLineFormState';
+import type { LogTypeDraft } from './state/LogTypeDraft';
 import type { PickerResult } from './state/PickerState';
 
 export type RemovedPolicySetting = 'keep' | 'delete' | 'ask';
@@ -107,6 +109,13 @@ export class ObsidianDialogs {
 				import('./fields/createFieldRenderers'),
 			]);
 			return new LogLineModal(this.deps.app, this.deps.propertyTypes, createFieldRenderers(this.deps.list)).compose(type, context);
+		},
+	};
+
+	readonly logTypeEditor: LogTypeEditorDialog = {
+		edit: async (draft: LogTypeDraft) => {
+			const { LogTypeEditorModal } = await import('./LogTypeEditorModal');
+			return new LogTypeEditorModal(this.deps.app, this.deps.propertyTypes, this.deps.targets()).edit(draft);
 		},
 	};
 

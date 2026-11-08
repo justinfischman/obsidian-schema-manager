@@ -5,6 +5,7 @@ import type { LogType } from '../domain/logs/LogType';
 import type { SchemaDiff } from '../domain/SchemaDiff';
 import type { MigrationPlan } from '../services/migration/types';
 import type { LogLineFormContext } from './state/LogLineFormState';
+import type { LogTypeDraft } from './state/LogTypeDraft';
 import type { PickerResult, PickerTypeOption } from './state/PickerState';
 
 export type { PickerResult, PickerTypeOption } from './state/PickerState';
@@ -91,4 +92,9 @@ export interface QuickCreateDialog {
 /** Form for one log line. Resolves the finished line, or undefined when cancelled. */
 export interface LogLineDialog {
 	compose(type: LogType, context: LogLineFormContext): Promise<string | undefined>;
+}
+
+/** Log type editor. Resolves the validated type built from the draft, or undefined when cancelled. Saving stays with the caller. */
+export interface LogTypeEditorDialog {
+	edit(draft: LogTypeDraft): Promise<LogType | undefined>;
 }

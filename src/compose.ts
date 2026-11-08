@@ -15,6 +15,7 @@ import { TemplaterEngine } from './adapters/TemplaterEngine';
 import { EditLock } from './commands/EditLock';
 import { EntityCreator } from './commands/EntityCreator';
 import { EntityTypeEditing } from './commands/EntityTypeEditing';
+import { LogTypeEditing } from './commands/LogTypeEditing';
 import { CommandRegistry } from './commands/CommandRegistry';
 import type { CommandContext } from './commands/CommandContext';
 import { createDefaultPropertyTypes } from './domain/properties/defaultPropertyTypes';
@@ -41,6 +42,7 @@ import { SchemaStore } from './services/SchemaStore';
 import { TemplateSync } from './services/TemplateSync';
 import { ObsidianDialogs } from './ui/ObsidianDialogs';
 import type { EntityTypesSource } from './ui/settings/EntityTypesSection';
+import type { LogTypesSource } from './ui/settings/LogTypesSection';
 import { SchemaPortFlow, type SchemaPortActions } from './ui/settings/SchemaPortFlow';
 import type { MigrationHistoryActions } from './ui/settings/SchemaChangesSection';
 import type { StatusSource } from './ui/settings/StatusSection';
@@ -52,6 +54,8 @@ export interface Composition {
 	readonly status: StatusSource;
 	/** The entity type list and edit action for the settings tab. */
 	readonly entityTypes: EntityTypesSource;
+	/** The log type list and add, edit and delete actions for the settings tab. */
+	readonly logTypeEditing: LogTypesSource;
 	/** Schema export and import for the settings tab. */
 	readonly schemaPort: SchemaPortActions;
 	/** Clears stored migration undo records for the settings tab. */
@@ -117,6 +121,7 @@ export function compose(
 	const parser = new InlineEntityParser(() => schemas.list());
 	const suggestions = new EntitySuggestions();
 	let counter = 0;
+	const newId = (): string => `p${Date.now().toString(36)}${(counter++).toString(36)}`;
 	const dialogs = new ObsidianDialogs({
 		app,
 		propertyTypes,
@@ -125,7 +130,7 @@ export function compose(
 		parser,
 		suggestions,
 		targets: () => schemas.list().map((type) => ({ id: type.id, name: type.name, folder: type.vaultFolder })),
-		newId: () => `p${Date.now().toString(36)}${(counter++).toString(36)}`,
+		newId,
 		removedPolicy: () => settings().removedPropertyPolicy,
 	});
 
@@ -195,7 +200,8 @@ export function compose(
 	const lock = EditLock.for(context);
 	const schemaPort = new SchemaPortFlow({
 		porter: new SchemaPorter(schemaStore, schemas, logs.logTypePorter),
-		typeCount: () => schemas.list().length,
+		entityTypeCount: () => schemas.list().length,
+		logTypeCount: () => logs.logTypes.list().length,
 		copy: (text) => navigator.clipboard.writeText(text),
 		textArea: dialogs.textArea,
 		confirm: context.confirm,
@@ -214,6 +220,27 @@ export function compose(
 			const type = schemas.get(id);
 			if (type) await lock.run(context, () => new EntityTypeEditing(context).edit(type));
 		},
+	};
+
+	const logTypeEditing = new LogTypeEditing({
+		store: logs.logTypeStore,
+		registry: logs.logTypes,
+		editor: dialogs.logTypeEditor,
+		notifier,
+		confirm: context.confirm,
+		newId,
+	});
+	const logTypeSource: LogTypesSource = {
+		rows: () =>
+			logs.logTypes.list().map((type) => ({
+				id: type.id,
+				name: type.name,
+				isTask: type.isTask,
+				fieldCount: type.schema.properties.length,
+			})),
+		create: async () => void (await lock.run(context, () => logTypeEditing.create())),
+		edit: async (id) => void (await lock.run(context, () => logTypeEditing.edit(id))),
+		remove: async (id) => void (await lock.run(context, () => logTypeEditing.remove(id))),
 	};
 
 	const { api, uri } = composeApi({
@@ -240,6 +267,7 @@ export function compose(
 		keyboard,
 		automation,
 		entityTypes,
+		logTypeEditing: logTypeSource,
 		schemaPort,
 		migrationHistory: undoLog,
 		confirm: context.confirm,

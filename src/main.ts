@@ -32,6 +32,7 @@ export default class SchemaManagerPlugin extends Plugin {
 				settings,
 				status: composition.status,
 				entityTypes: composition.entityTypes,
+				logTypes: composition.logTypeEditing,
 				schemaPort: composition.schemaPort,
 				migrationHistory: composition.migrationHistory,
 				pluginVersion: this.manifest.version,

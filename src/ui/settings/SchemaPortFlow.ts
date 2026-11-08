@@ -4,7 +4,8 @@ import type { TextAreaDialog } from '../contracts';
 
 export interface SchemaPortDeps {
 	readonly porter: Pick<SchemaPorter, 'exportAll' | 'prepare' | 'apply'>;
-	readonly typeCount: () => number;
+	readonly entityTypeCount: () => number;
+	readonly logTypeCount: () => number;
 	readonly copy: (text: string) => Promise<void>;
 	readonly textArea: TextAreaDialog;
 	readonly confirm: (message: string) => Promise<boolean>;
@@ -52,13 +53,13 @@ export class SchemaPortFlow implements SchemaPortActions {
 
 	async exportToClipboard(): Promise<void> {
 		const { notifier } = this.deps;
-		if (this.deps.typeCount() === 0) {
-			notifier.info('No entity types to export');
+		if (this.deps.entityTypeCount() + this.deps.logTypeCount() === 0) {
+			notifier.info('No entity types or log types to export');
 			return;
 		}
 		try {
 			await this.deps.copy(this.deps.porter.exportAll());
-			notifier.info('Entity types copied to the clipboard');
+			notifier.info('Entity types and log types copied to the clipboard');
 		} catch (error) {
 			notifier.error(`Could not copy the export: ${describeError(error)}`);
 		}
