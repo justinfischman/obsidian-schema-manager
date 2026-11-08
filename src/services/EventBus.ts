@@ -12,6 +12,9 @@ export interface SchemaManagerEvents {
 	'types-loaded': { readonly count: number };
 	/** A type was added, replaced or removed (including renames). */
 	'types-changed': { readonly count: number };
+	'log-types-loaded': { readonly count: number };
+	/** A log type was added, replaced or removed. */
+	'log-types-changed': { readonly count: number };
 }
 
 export type EventName = keyof SchemaManagerEvents;

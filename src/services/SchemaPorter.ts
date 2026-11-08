@@ -1,5 +1,6 @@
 import { EntityType } from '../domain/EntityType';
 import { Schema } from '../domain/Schema';
+import { LogTypeImportError, type LogTypeImportEntry, type LogTypeImportResult, type LogTypePorter } from './LogTypePorter';
 import type { SchemaRegistry } from './SchemaRegistry';
 import type { SchemaStore } from './SchemaStore';
 import { identityProblem } from './TypeIdentityCheck';
@@ -33,12 +34,22 @@ export interface ImportEntry {
 /** A fully validated import, ready to apply. */
 export interface ImportPlan {
 	readonly entries: readonly ImportEntry[];
+	/** Log types in the file; empty when the file has none. */
+	readonly logTypeEntries: readonly LogTypeImportEntry[];
 }
 
 export interface ImportResult {
 	readonly added: number;
 	readonly replaced: number;
 	readonly unchanged: number;
+	/** Present only when the import contained log types. */
+	readonly logTypes?: LogTypeImportResult;
+}
+
+interface ParsedDocument {
+	readonly incoming: readonly EntityType[];
+	/** The `logTypes` value of the file, if it has one. */
+	readonly rawLogTypes: unknown;
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -50,19 +61,23 @@ function describe(error: unknown): string {
 }
 
 /**
- * Exports every entity type as one JSON document and imports such a document.
+ * Exports every entity type (and, when log types are supplied, every log type) as one JSON document
+ * and imports such a document. `logTypes` is optional in the file; files without it import unchanged.
  * An import is validated completely before anything is written. It never migrates notes.
  */
 export class SchemaPorter {
 	constructor(
 		private readonly store: PorterStore,
 		private readonly registry: PorterRegistry,
+		private readonly logTypes?: LogTypePorter,
 	) {}
 
 	/** One JSON document holding every entity type, in registry order. */
 	exportAll(): string {
 		const entityTypes = this.registry.list().map((type) => JSON.parse(this.store.snapshot(type)) as unknown);
-		return `${JSON.stringify({ format: EXPORT_FORMAT, version: EXPORT_VERSION, entityTypes }, null, 2)}\n`;
+		const logTypes = this.logTypes?.exportAll() ?? [];
+		const document = { format: EXPORT_FORMAT, version: EXPORT_VERSION, entityTypes, ...(logTypes.length > 0 ? { logTypes } : {}) };
+		return `${JSON.stringify(document, null, 2)}\n`;
 	}
 
 	/**
@@ -70,7 +85,7 @@ export class SchemaPorter {
 	 * Throws `SchemaImportError` naming the first problem; nothing is written.
 	 */
 	async prepare(text: string): Promise<ImportPlan> {
-		const incoming = this.parseDocument(text);
+		const { incoming, rawLogTypes } = this.parseDocument(text);
 		const entries: ImportEntry[] = [];
 		for (const [index, type] of incoming.entries()) {
 			const label = `Entity type ${index + 1} (${type.name})`;
@@ -89,7 +104,19 @@ export class SchemaPorter {
 			}
 			entries.push(entry);
 		}
-		return { entries };
+		return { entries, logTypeEntries: await this.prepareLogTypes(rawLogTypes, incoming) };
+	}
+
+	private async prepareLogTypes(raw: unknown, incoming: readonly EntityType[]): Promise<LogTypeImportEntry[]> {
+		if (raw === undefined) return [];
+		if (this.logTypes === undefined) throw new SchemaImportError('This plugin cannot import log types here');
+		const entityTypeIds = new Set([...this.registry.list().map((t) => t.id), ...incoming.map((t) => t.id)]);
+		try {
+			return await this.logTypes.prepare(raw, entityTypeIds);
+		} catch (error) {
+			if (error instanceof LogTypeImportError) throw new SchemaImportError(error.message);
+			throw error;
+		}
 	}
 
 	/**
@@ -104,19 +131,22 @@ export class SchemaPorter {
 				await this.store.save(entry.type);
 				saved.push(entry);
 			}
+			await this.logTypes?.save(plan.logTypeEntries);
 		} catch (error) {
 			await this.rollback(saved);
 			throw error;
 		}
 		for (const entry of changed) this.registry.set(entry.type);
+		const logTypes = this.logTypes?.publish(plan.logTypeEntries);
 		return {
 			added: changed.filter((entry) => entry.action === 'add').length,
 			replaced: changed.filter((entry) => entry.action === 'replace').length,
 			unchanged: plan.entries.length - changed.length,
+			...(plan.logTypeEntries.length > 0 && logTypes !== undefined ? { logTypes } : {}),
 		};
 	}
 
-	private parseDocument(text: string): EntityType[] {
+	private parseDocument(text: string): ParsedDocument {
 		let json: unknown;
 		try {
 			json = JSON.parse(text);
@@ -136,14 +166,16 @@ export class SchemaPorter {
 		}
 		const raw = json['entityTypes'];
 		if (!Array.isArray(raw)) throw new SchemaImportError('The export has no entityTypes list');
-		if (raw.length === 0) throw new SchemaImportError('The export contains no entity types');
-		return (raw as unknown[]).map((item, index) => {
+		const rawLogTypes = json['logTypes'];
+		if (raw.length === 0 && rawLogTypes === undefined) throw new SchemaImportError('The export contains no entity types');
+		const incoming = (raw as unknown[]).map((item, index) => {
 			try {
 				return this.store.parseSnapshot(JSON.stringify(item));
 			} catch (error) {
 				throw new SchemaImportError(`Entity type ${index + 1}: ${describe(error)}`);
 			}
 		});
+		return { incoming, rawLogTypes };
 	}
 
 	private entryFor(type: EntityType, existing: EntityType | undefined): ImportEntry {

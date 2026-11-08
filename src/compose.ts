@@ -1,6 +1,7 @@
 import type { PublicApi } from './api/PublicApi';
 import type { UriHandler } from './api/UriHandler';
 import { composeApi } from './composeApi';
+import { composeLogs } from './composeLogs';
 import { MentionResolver } from './services/MentionResolver';
 import { composeKeyboard, type KeyboardComposition } from './composeKeyboard';
 import { parseYaml, type App } from 'obsidian';
@@ -27,6 +28,8 @@ import { EventBus, type Unsubscribe } from './services/EventBus';
 import type { SettingsPatch } from './services/SettingsStore';
 import { InlineEntityParser } from './services/InlineEntityParser';
 import { LinkInserter } from './services/LinkInserter';
+import type { LogTypeRegistry } from './services/LogTypeRegistry';
+import type { LogTypeStore } from './services/LogTypeStore';
 import { MigrationRunner } from './services/migration/MigrationRunner';
 import { UndoLog } from './services/migration/UndoLog';
 import { SchemaChangeAutomation } from './services/SchemaChangeAutomation';
@@ -58,7 +61,10 @@ export interface Composition {
 	/** Inline and quick entity creation, and the per-type create commands. */
 	readonly keyboard: KeyboardComposition;
 	readonly confirm: (message: string) => Promise<boolean>;
-	/** Reads the schema files and fills the registry. */
+	/** Stores and registry for log types. */
+	readonly logTypeStore: LogTypeStore;
+	readonly logTypes: LogTypeRegistry;
+	/** Reads the entity type files, then the log type files, and fills the registries. */
 	readonly loadTypes: () => Promise<void>;
 }
 
@@ -93,6 +99,7 @@ export function compose(
 	schemas.setRoot(settings().entitiesRoot);
 	watchSettings((next) => schemas.setRoot(next.entitiesRoot));
 	const schemaStore = new SchemaStore(gateway.hiddenStore, propertyTypes, notifier);
+	const logs = composeLogs(gateway.hiddenStore, propertyTypes, events, schemas, notifier);
 	const repository = new EntityRepository(gateway.reader, gateway.writer, gateway.frontmatter, schemas, propertyTypes);
 
 	const builtin = new BuiltinTemplateEngine(clock);
@@ -177,7 +184,7 @@ export function compose(
 
 	const lock = EditLock.for(context);
 	const schemaPort = new SchemaPortFlow({
-		porter: new SchemaPorter(schemaStore, schemas),
+		porter: new SchemaPorter(schemaStore, schemas, logs.logTypePorter),
 		typeCount: () => schemas.list().length,
 		copy: (text) => navigator.clipboard.writeText(text),
 		textArea: dialogs.textArea,
@@ -223,8 +230,11 @@ export function compose(
 		migrationHistory: undoLog,
 		confirm: context.confirm,
 		status: { typeCount: () => schemas.list().length, templaterEnabled: () => detector.isEnabled(TEMPLATER_ID) },
+		logTypeStore: logs.logTypeStore,
+		logTypes: logs.logTypes,
 		loadTypes: async () => {
 			schemas.load(await schemaStore.loadAll());
+			await logs.loadLogTypes();
 		},
 	};
 }

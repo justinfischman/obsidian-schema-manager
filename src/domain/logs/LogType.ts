@@ -58,6 +58,16 @@ export class LogType {
 		return this.schema.properties.find((property) => property.key === key);
 	}
 
+	/** Ids of the entity types that entity-reference fields point to, without duplicates. */
+	referencedEntityTypeIds(): readonly string[] {
+		const ids = new Set<string>();
+		for (const property of this.schema.properties) {
+			const target = property.options.targetEntityTypeId;
+			if (property.typeId === ENTITY_REFERENCE_TYPE_ID && target !== undefined) ids.add(target);
+		}
+		return [...ids];
+	}
+
 	/** Line prefix: a task checkbox or a plain bullet. */
 	prefix(checked = false): string {
 		if (!this.isTask) return '- ';
