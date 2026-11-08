@@ -162,4 +162,13 @@ describe('EditEntityTypeCommand', () => {
 		await run(f);
 		expect(f.notifier.infos.filter((m) => m === 'Another schema edit is in progress')).toHaveLength(1);
 	});
+
+	it('saves new base and template paths and writes the base file', async () => {
+		const f = setup((p) => [...p]);
+		f.script.schemaEdit = (type) => new EntityType({ ...type, basePath: 'Library/Books.base', templatePath: 'Templates/Book.md' });
+		await run(f);
+		expect(f.saved[0]).toMatchObject({ basePath: 'Library/Books.base', templatePath: 'Templates/Book.md' });
+		expect(f.context.schemas.get('book')?.basePath).toBe('Library/Books.base');
+		expect(await f.vault.reader.exists('Library/Books.base')).toBe(true);
+	});
 });

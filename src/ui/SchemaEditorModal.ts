@@ -6,6 +6,7 @@ import type { SchemaEditorDialog } from './contracts';
 import { ModalKeyboard } from './ModalKeyboard';
 import { FolderSuggest } from './FolderSuggest';
 import { FolderField } from './state/FolderField';
+import { OptionalPathField } from './state/OptionalPathField';
 import { SchemaDraft } from './state/SchemaDraft';
 
 export interface SchemaEditorTarget {
@@ -18,6 +19,8 @@ export interface SchemaEditorTarget {
 export class SchemaEditorModal extends Modal implements SchemaEditorDialog {
 	private draft: SchemaDraft | undefined;
 	private folder: FolderField | undefined;
+	private basePath: OptionalPathField | undefined;
+	private templatePath: OptionalPathField | undefined;
 	private type: EntityType | undefined;
 	private showProblems = false;
 	private focusNewProperty = false;
@@ -41,6 +44,8 @@ export class SchemaEditorModal extends Modal implements SchemaEditorDialog {
 			type.folder,
 			this.targets.filter((target) => target.id !== type.id),
 		);
+		this.basePath = new OptionalPathField(type.basePath, 'The base path');
+		this.templatePath = new OptionalPathField(type.templatePath, 'The template path');
 		return new Promise((resolve) => {
 			this.settle = resolve;
 			this.open();
@@ -61,8 +66,8 @@ export class SchemaEditorModal extends Modal implements SchemaEditorDialog {
 	}
 
 	private render(): void {
-		const { draft, type, folder } = this;
-		if (!draft || !type || !folder) return;
+		const { draft, type, folder, basePath, templatePath } = this;
+		if (!draft || !type || !folder || !basePath || !templatePath) return;
 		const { contentEl } = this;
 		contentEl.empty();
 		contentEl.createEl('h3', { text: `Edit ${type.name} properties` });
@@ -70,8 +75,14 @@ export class SchemaEditorModal extends Modal implements SchemaEditorDialog {
 			for (const problem of draft.problems()) contentEl.createDiv({ cls: 'schema-manager-field-error', text: problem.message });
 			const folderProblem = folder.problem();
 			if (folderProblem !== undefined) contentEl.createDiv({ cls: 'schema-manager-field-error', text: folderProblem });
+			for (const field of [basePath, templatePath]) {
+				const problem = field.problem();
+				if (problem !== undefined) contentEl.createDiv({ cls: 'schema-manager-field-error', text: problem });
+			}
 		}
 		this.renderFolder(contentEl, folder);
+		this.renderPath(contentEl, 'Base path', 'The base file for this type. Leave blank for none.', 'Library/Books.base', basePath);
+		this.renderPath(contentEl, 'Template path', 'The template used for new notes. Leave blank for none.', 'Templates/Book.md', templatePath);
 		for (const property of draft.properties()) this.renderProperty(contentEl, draft, property);
 
 		const footer = contentEl.createDiv({ cls: 'modal-button-container' });
@@ -106,6 +117,13 @@ export class SchemaEditorModal extends Modal implements SchemaEditorDialog {
 				text.setValue(folder.value).onChange((v) => folder.set(v));
 				new FolderSuggest(this.app, text.inputEl, (path) => folder.set(path));
 			});
+	}
+
+	private renderPath(parent: HTMLElement, name: string, desc: string, placeholder: string, field: OptionalPathField): void {
+		new Setting(parent)
+			.setName(name)
+			.setDesc(desc)
+			.addText((text) => text.setPlaceholder(placeholder).setValue(field.text).onChange((v) => field.set(v)));
 	}
 
 	private renderProperty(parent: HTMLElement, draft: SchemaDraft, property: PropertyDefinition): void {
@@ -170,7 +188,9 @@ export class SchemaEditorModal extends Modal implements SchemaEditorDialog {
 	}
 
 	private save(draft: SchemaDraft, folder: FolderField, type: EntityType): void {
-		if (!draft.isValid() || folder.problem() !== undefined) {
+		const { basePath, templatePath } = this;
+		if (!basePath || !templatePath) return;
+		if (!draft.isValid() || folder.problem() !== undefined || basePath.problem() !== undefined || templatePath.problem() !== undefined) {
 			this.showProblems = true;
 			this.render();
 			return;
@@ -181,8 +201,8 @@ export class SchemaEditorModal extends Modal implements SchemaEditorDialog {
 			icon: type.icon,
 			folder: folder.value,
 			schema: draft.toSchema(),
-			templatePath: type.templatePath,
-			basePath: type.basePath,
+			templatePath: templatePath.value,
+			basePath: basePath.value,
 		});
 		this.close();
 	}

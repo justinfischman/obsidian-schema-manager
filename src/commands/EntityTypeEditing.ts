@@ -141,9 +141,28 @@ export class EntityTypeEditing {
 	}
 
 	private async persist(type: EntityType): Promise<void> {
-		await this.context.schemaStore.save(type);
-		this.context.schemas.set(type);
-		this.context.notifier.info(`Saved ${type.name}`);
+		const { schemaStore, schemas, notifier } = this.context;
+		await schemaStore.save(type);
+		const previous = schemas.get(type.id);
+		schemas.set(type);
+		notifier.info(`Saved ${type.name}`);
+		// A schema change already regenerates the base through the automation; this covers a new or changed base path alone.
+		const schemaChanged = previous !== undefined && !previous.schema.diff(type.schema).isEmpty();
+		if (type.basePath !== undefined && type.basePath !== previous?.basePath && !schemaChanged) {
+			await this.generateBase(type);
+		}
+	}
+
+	/** Writes the base file without overwriting user edits; problems are reported, not thrown. */
+	private async generateBase(type: EntityType): Promise<void> {
+		const { baseGenerator, notifier } = this.context;
+		try {
+			const result = await baseGenerator.generate(type);
+			if (result.status === 'sibling-written') notifier.info(`Base of ${type.name} has your edits; wrote ${result.path} instead`);
+			else if (result.status === 'sibling-edited') notifier.error(`Base of ${type.name} and ${result.path} both have edits; nothing written`);
+		} catch (error) {
+			notifier.error(`Could not write the base of ${type.name}: ${describe(error)}`);
+		}
 	}
 
 	/** Previews, confirms and runs the migration. `proceed` is true when the schema may be saved. */

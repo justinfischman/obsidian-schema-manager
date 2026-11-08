@@ -21,3 +21,7 @@ Open **Settings → Community plugins → Schema Manager**. Settings are stored 
 | Advanced | Reset settings to defaults | | Restores every option. Entity types, schemas and notes are not touched. |
 
 Not built yet: editable entity type key, an "open folder" button, file export.
+
+## Entity type paths
+
+In the schema editor, **Base path** (for example `Library/Books.base`) and **Template path** (for example `Templates/Book.md`) are optional; blank means none. They must be safe vault-relative paths. Saving a new or changed base path writes the base file if it does not exist, and never overwrites a file you edited (a `.generated.base` copy is written instead). A base file left at a previous path is not removed.

@@ -50,6 +50,9 @@ Automated tests use fakes; none of the items below has been tried in Obsidian ye
 - [ ] Toggling the setting takes effect without reloading the plugin.
 - [ ] `app.plugins.plugins['schema-manager'].api.getSchema('<id>')` works from the developer console.
 
+## Schema editor paths
+- [ ] Edit an entity type, type `Library/Books.base` in **Base path** and save: the file appears and **Open entity base** opens it; an unsafe path such as `../x` shows an inline message and blocks save; Tab reaches both path fields and Ctrl/Cmd+Enter saves.
+
 ## Mobile
 - [ ] The plugin loads on iOS or Android (`isDesktopOnly` is false); modals fit the screen; clipboard export and import work; the picker is usable by touch.
 
