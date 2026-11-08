@@ -17,8 +17,8 @@ class FakeTargets implements UriTargets {
 	async pickEntities(): Promise<{ path: string } | undefined> {
 		return this.picked;
 	}
-	async createEntity(typeId: string, name: string): Promise<{ path: string }> {
-		this.created.push(`${typeId}:${name}`);
+	async createEntity(typeId: string, name: string, templatePath?: string): Promise<{ path: string }> {
+		this.created.push(templatePath === undefined ? `${typeId}:${name}` : `${typeId}:${name}:${templatePath}`);
 		return { path: `${typeId}/${name}.md` };
 	}
 	async openEntity(typeId: string, name: string): Promise<unknown> {
@@ -44,6 +44,16 @@ describe('parseUriRequest', () => {
 		});
 		expect(parseUriRequest({ action: 'open', type: 'person', name: 'Ann' }).action).toBe('open');
 		expect(parseUriRequest({ action: 'schema', type: 'person' }).action).toBe('schema');
+	});
+
+	it('parses an optional templatePath for create only', () => {
+		expect(parseUriRequest({ action: 'create', type: 'person', name: 'Ann', templatePath: ' T/p.md ' })).toEqual({
+			action: 'create', type: 'person', name: 'Ann', templatePath: 'T/p.md',
+		});
+		expect(parseUriRequest({ action: 'create', type: 'person', name: 'Ann', templatePath: ' ' })).toEqual({
+			action: 'create', type: 'person', name: 'Ann',
+		});
+		expect(parseUriRequest({ action: 'open', type: 'person', name: 'Ann', templatePath: 'T/p.md' })).not.toHaveProperty('templatePath');
 	});
 
 	it('rejects a missing or unknown action and missing parameters', () => {
@@ -110,6 +120,12 @@ describe('UriHandler', () => {
 		expect(opened).toEqual([]);
 		expect(notifier.infos).toHaveLength(1);
 		expect(notifier.errors).toEqual([]);
+	});
+
+	it('passes templatePath to create and names it in the prompt', async () => {
+		await handler.handle({ action: 'create', type: 'person', name: 'Ann', templatePath: 'T/p.md' });
+		expect(targets.created).toEqual(['person:Ann:T/p.md']);
+		expect(prompts.join(' ')).toContain('T/p.md');
 	});
 
 	it('skips the prompt when confirmation is off', async () => {

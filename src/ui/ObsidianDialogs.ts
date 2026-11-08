@@ -13,9 +13,12 @@ import type {
 	MigrationConfirmation,
 	MigrationPreviewDialog,
 	PromptDialog,
+	QuickCreateDialog,
 	SchemaEditorDialog,
 	TextAreaDialog,
 } from './contracts';
+import type { EntitySuggestions } from '../services/EntitySuggestions';
+import type { InlineEntityParser } from '../services/InlineEntityParser';
 import type { SchemaEditorTarget } from './SchemaEditorModal';
 import type { PickerResult } from './state/PickerState';
 
@@ -28,6 +31,9 @@ export interface ObsidianDialogDeps {
 	readonly list: (typeId: string) => Promise<readonly EntityRef[]>;
 	/** Entity types an entity reference property may target. */
 	readonly targets: () => readonly SchemaEditorTarget[];
+	/** Reads `type:name` for the quick create dialog. */
+	readonly parser: InlineEntityParser;
+	readonly suggestions: EntitySuggestions;
 	readonly newId: () => string;
 	readonly removedPolicy: () => RemovedPolicySetting;
 }
@@ -80,6 +86,14 @@ export class ObsidianDialogs {
 		prompt: async (title, options) => {
 			const { PromptModal } = await import('./PromptModal');
 			return new PromptModal(this.deps.app).prompt(title, options);
+		},
+	};
+
+	readonly quickCreate: QuickCreateDialog = {
+		ask: async () => {
+			const { QuickCreateModal } = await import('./QuickCreateModal');
+			const { parser, suggestions, targets, list } = this.deps;
+			return new QuickCreateModal(this.deps.app, { parser, suggestions, types: targets, list }).ask();
 		},
 	};
 

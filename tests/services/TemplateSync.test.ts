@@ -183,6 +183,20 @@ describe('TemplateSync', () => {
 		expect(engine.calls).toEqual([{ name: 'Bob', template: 'Hello {{title}}' }]);
 	});
 
+	it('renderFrom renders an explicit template instead of the type template', async () => {
+		vault.files.set('Templates/other.md', 'Hi {{title}}');
+		await expect(sync.renderFrom(makeType([prop('name')]), 'Bob', 'Templates/other.md')).resolves.toBe('Hi Bob');
+	});
+
+	it('renderFrom rejects traversal, reserved prefix and missing templates without reading', async () => {
+		const type = makeType([prop('name')]);
+		for (const path of ['../secret.md', 'Templates/../x.md', '.schema-manager/migrations/a.md', '/abs.md', 'C:x.md']) {
+			await expect(sync.renderFrom(type, 'Bob', path)).rejects.toThrow(/templatePath/);
+		}
+		await expect(sync.renderFrom(type, 'Bob', 'Templates/none.md')).rejects.toThrow(/not found/);
+		expect(engine.calls).toEqual([]);
+	});
+
 	it('renderNew rejects when the template does not exist', async () => {
 		await expect(sync.renderNew(makeType([prop('name')]), 'Bob')).rejects.toThrow(/not found/);
 	});

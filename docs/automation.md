@@ -8,14 +8,12 @@ Form: `obsidian://schema-manager?action=<action>&type=<entity type id>&...`. Par
 
 | Action | Required parameters | Optional | What it does | Changes notes |
 | --- | --- | --- | --- | --- |
-| `pick` | `type` | `query` | Shows the entity picker for the type and opens the chosen note. | No |
+| `pick` | `type` | `query` | Shows the entity picker for the type, prefilled and filtered by `query`, and opens the chosen note. | No |
 | `open` | `type`, `name` | | Opens the entity whose name or alias matches exactly; a notice if none. | No |
 | `schema` | `type` | | Opens the schema editor for the type. | No (editing is still confirmed in the editor) |
-| `create` | `type`, `name` | | Creates a note of the type (a taken name gets a numeric suffix) and opens it. | Yes |
+| `create` | `type`, `name` | `templatePath` | Creates a note of the type (a taken name gets a numeric suffix) and opens it. `templatePath` is a vault template note whose rendered content becomes the note instead of the generated frontmatter; it must be a safe vault path (no `..`, no `.schema-manager`) and must exist, otherwise nothing is created. | Yes |
 
 Missing `action` or a missing required parameter, an unknown action, or an unknown entity type produces an error notice; the handler never throws.
-
-Known limits: `query` is accepted but the picker ignores it, and `create` does not use a template path.
 
 ## Gating of changes
 

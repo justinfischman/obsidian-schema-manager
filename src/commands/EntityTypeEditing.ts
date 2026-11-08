@@ -152,14 +152,17 @@ export class EntityTypeEditing {
 		const config = settings();
 		const removes = diff.operations.some((op) => op.kind === 'remove');
 		const configured = config.removedPropertyPolicy;
-		let policy: 'keep' | 'delete' = configured === 'delete' ? 'delete' : 'keep';
+		// With 'ask' the preview shows the delete plan, so its counts include every value that could be lost.
+		let policy: 'keep' | 'delete' = configured === 'keep' ? 'keep' : 'delete';
 		let plan = await this.plan(current.id, diff, next, removes ? policy : undefined);
 
 		const answer = await dialogs.migrationPreview.confirm(plan, diff);
 		if (!answer.confirmed) return { proceed: false };
 		if (removes && configured === 'ask') {
-			policy = answer.removedPolicy ?? 'keep';
-			plan = await this.plan(current.id, diff, next, policy);
+			const answered = answer.removedPolicy ?? 'keep';
+			// Re-plan only when the answer differs from the previewed plan, so the applied plan matches the answer.
+			if (answered !== policy) plan = await this.plan(current.id, diff, next, answered);
+			policy = answered;
 		}
 		if (plan.notes.length === 0) return { proceed: true };
 

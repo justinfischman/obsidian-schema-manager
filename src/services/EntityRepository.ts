@@ -78,11 +78,11 @@ export class EntityRepository {
 		return undefined;
 	}
 
-	/** Creates a note in the type folder. A taken name gets " 2", " 3" and so on; the real ref is returned. */
-	async create(typeId: string, name: string): Promise<EntityRef> {
+	/** Creates a note in the type folder, with `content` instead of the generated frontmatter when given. A taken name gets " 2", " 3" and so on; the real ref is returned. */
+	async create(typeId: string, name: string, content?: string): Promise<EntityRef> {
 		const type = this.requireType(typeId);
 		const clean = sanitizeName(name);
-		const content = this.initialContent(type);
+		const body = content ?? this.initialContent(type);
 		const taken = new Set((await this.list(typeId)).map((ref) => ref.name.toLowerCase()));
 		let unique = clean;
 		for (let n = 2; ; n++) {
@@ -93,7 +93,7 @@ export class EntityRepository {
 		const folder = normalize(type.folderFor(unique));
 		const path = `${folder}/${unique}.md`;
 		await this.writer.ensureFolder(folder);
-		await this.writer.create(path, content);
+		await this.writer.create(path, body);
 		return new EntityRef(type.id, path, unique);
 	}
 

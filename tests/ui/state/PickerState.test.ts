@@ -36,6 +36,18 @@ describe('PickerState', () => {
 		expect(s.back()).toBe(false);
 	});
 
+	it('prefills and applies the initial query on the first listing', async () => {
+		const single = make({ types: [{ id: 'person', name: 'Person' }], initialQuery: 'b' });
+		expect(single.query).toBe('b');
+		await single.refresh();
+		expect(single.rows().map((r) => (r.kind === 'entity' ? r.ref.name : r.label))).toContain('Bob');
+		expect(single.rows().filter((r) => r.kind === 'entity')).toHaveLength(1);
+		const multi = make({ initialQuery: 'a' });
+		await multi.chooseType('person');
+		expect(multi.query).toBe('a');
+		expect(multi.rows().filter((r) => r.kind === 'entity')).toHaveLength(1);
+	});
+
 	it('toggles multiple selections in selection order', async () => {
 		const s = make();
 		await s.chooseType('person');

@@ -1,3 +1,4 @@
+import type { EntityRef } from '../domain/EntityRef';
 import type { EntityType } from '../domain/EntityType';
 import type { FrontmatterValue } from '../domain/PropertyDefinition';
 import type { SchemaDiff } from '../domain/SchemaDiff';
@@ -14,6 +15,8 @@ export interface EntityPickerOptions {
 	/** Show the "Create (name) as Type" row when nothing matches exactly. */
 	readonly allowCreate: boolean;
 	readonly title?: string;
+	/** Text to prefill the search box with; it also filters the first listing. */
+	readonly initialQuery?: string;
 }
 
 /** Two-step picker (type, then entity). Resolves undefined when cancelled. */
@@ -71,4 +74,14 @@ export interface TextAreaOptions {
 /** Asks for several lines of text. Resolves the entered text, or undefined when cancelled. */
 export interface TextAreaDialog {
 	prompt(title: string, options?: TextAreaOptions): Promise<string | undefined>;
+}
+
+/** What the quick create input produced: a new entity to make, or an existing one to open. */
+export type QuickCreateResult =
+	| { readonly kind: 'create'; readonly typeId: string; readonly name: string }
+	| { readonly kind: 'open'; readonly ref: EntityRef };
+
+/** One input for `<type>:<name>` with live type and entity suggestions. Resolves undefined when cancelled. */
+export interface QuickCreateDialog {
+	ask(): Promise<QuickCreateResult | undefined>;
 }

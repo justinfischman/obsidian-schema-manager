@@ -1,4 +1,4 @@
-import { PublicApi, type ApiPicker, type ApiRepository } from './api/PublicApi';
+import { PublicApi, type ApiPicker, type ApiRepository, type ApiTemplates } from './api/PublicApi';
 import { UriHandler, type UriTargets } from './api/UriHandler';
 import type { EntityRef } from './domain/EntityRef';
 import type { Notifier } from './ports/Notifier';
@@ -10,6 +10,7 @@ export interface ApiCompositionDeps {
 	readonly picker: EntityPickerDialog;
 	readonly repository: ApiRepository;
 	readonly schemas: SchemaRegistry;
+	readonly templates: ApiTemplates;
 	readonly settings: () => SchemaManagerSettings;
 	readonly notifier: Notifier;
 	readonly confirm: (message: string) => Promise<boolean>;
@@ -30,7 +31,7 @@ class DialogApiPicker implements ApiPicker {
 		private readonly schemas: SchemaRegistry,
 	) {}
 
-	async pick(typeId: string): Promise<EntityRef | undefined> {
+	async pick(typeId: string, query: string): Promise<EntityRef | undefined> {
 		const type = this.schemas.get(typeId);
 		if (!type) return undefined;
 		const result = await this.picker.pick({
@@ -38,6 +39,7 @@ class DialogApiPicker implements ApiPicker {
 			multiple: false,
 			allowCreate: false,
 			title: `Pick ${type.name}`,
+			initialQuery: query,
 		});
 		return result?.kind === 'selection' ? result.refs[0] : undefined;
 	}
@@ -49,11 +51,12 @@ export function composeApi(deps: ApiCompositionDeps): ApiComposition {
 		picker: new DialogApiPicker(deps.picker, deps.schemas),
 		repository: deps.repository,
 		schemas: deps.schemas,
+		templates: deps.templates,
 		openFile: deps.openFile,
 	});
 	const targets: UriTargets = {
 		pickEntities: (typeId, query) => api.pickEntities(typeId, query),
-		createEntity: (typeId, name) => api.createEntity(typeId, name),
+		createEntity: (typeId, name, templatePath) => api.createEntity(typeId, name, templatePath),
 		openEntity: (typeId, name) => api.openEntity(typeId, name),
 		showSchema: async (typeId) => {
 			api.getSchema(typeId);

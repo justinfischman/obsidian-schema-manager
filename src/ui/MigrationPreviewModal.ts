@@ -2,6 +2,7 @@ import { ButtonComponent, Modal, Setting, type App } from 'obsidian';
 import type { SchemaDiff } from '../domain/SchemaDiff';
 import type { MigrationPlan } from '../services/migration/types';
 import type { MigrationConfirmation, MigrationPreviewDialog } from './contracts';
+import { ModalKeyboard } from './ModalKeyboard';
 import { describeOperation, isDestructiveOperation } from './state/OperationDescription';
 
 /** What the settings say to do with values of removed properties. */
@@ -54,7 +55,7 @@ export class MigrationPreviewModal extends Modal implements MigrationPreviewDial
 		if (removes && this.policy === 'ask') {
 			new Setting(contentEl)
 				.setName('Values of removed properties')
-				.setDesc('Keep the values in notes, or delete them.')
+				.setDesc('Keep the values in notes, or delete them. The counts above assume the values are deleted.')
 				.addDropdown((dropdown) =>
 					dropdown
 						.addOption('keep', 'Keep values')
@@ -89,5 +90,12 @@ export class MigrationPreviewModal extends Modal implements MigrationPreviewDial
 			this.close();
 		});
 		new ButtonComponent(footer).setButtonText('Cancel').onClick(() => this.close());
+		new ModalKeyboard(contentEl).hint(
+			destructive
+				? 'Press Tab to reach the confirmation switch, then Space to turn it on and Enter on Apply changes. Esc cancels.'
+				: 'Press Tab to move between buttons and Enter to apply. Esc cancels.',
+		);
+		if (destructive) contentEl.querySelector<HTMLElement>('.checkbox-container')?.focus();
+		else apply.buttonEl.focus();
 	}
 }

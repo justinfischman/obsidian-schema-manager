@@ -77,8 +77,10 @@ describe('EditEntityTypeCommand', () => {
 		const f = setup(removeTitle);
 		f.script.preview = { confirmed: true, removedPolicy: 'delete' };
 		await run(f);
+		expect(f.script.previewPlans).toHaveLength(1);
 		const first = f.script.previewPlans[0];
-		expect(first?.notes).toEqual([]);
+		expect(first?.notes.map((n) => n.path)).toEqual(['Books/a.md', 'Books/b.md']);
+		expect(first?.operations[0]?.affected).toBe(2);
 		expect(await f.vault.frontmatter.read('Books/a.md')).not.toHaveProperty('title');
 		expect(f.saved).toHaveLength(1);
 	});
@@ -87,6 +89,9 @@ describe('EditEntityTypeCommand', () => {
 		const f = setup(removeTitle);
 		f.script.preview = { confirmed: true, removedPolicy: 'keep' };
 		await run(f);
+		// The preview counted the deletion case; keeping applies a plan with no note changes.
+		expect(f.script.previewPlans[0]?.operations[0]?.affected).toBe(2);
+		expect(await f.undoLog.list()).toEqual([]);
 		expect(await f.vault.frontmatter.read('Books/a.md')).toMatchObject({ title: 'A' });
 		expect(f.saved).toHaveLength(1);
 	});

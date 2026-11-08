@@ -25,19 +25,22 @@ export interface PickerStateOptions {
 	readonly find: (typeId: string, query: string) => Promise<readonly EntityRef[]>;
 	/** Paths of recently used entities of a type, most recent first. */
 	readonly recents?: (typeId: string) => readonly string[];
+	/** Query in effect when a type is chosen (including a single-type start). Defaults to empty. */
+	readonly initialQuery?: string;
 }
 
 /** Two-step (type, then entity) picker logic with no view dependency. */
 export class PickerState {
 	private currentStep: PickerStep;
 	private typeId: string | undefined;
-	private currentQuery = '';
+	private currentQuery: string;
 	private results: readonly EntityRef[] = [];
 	private readonly selected = new Map<string, EntityRef>();
 	private createRequest: { typeId: string; name: string } | undefined;
 	private searchToken = 0;
 
 	constructor(private readonly options: PickerStateOptions) {
+		this.currentQuery = options.initialQuery ?? '';
 		this.currentStep = 'type';
 		const only = options.types.length === 1 ? options.types[0] : undefined;
 		if (only) {
@@ -72,7 +75,7 @@ export class PickerState {
 		if (!this.options.types.some((t) => t.id === typeId)) throw new Error(`Unknown picker type "${typeId}"`);
 		this.typeId = typeId;
 		this.currentStep = 'entity';
-		this.currentQuery = '';
+		this.currentQuery = this.options.initialQuery ?? '';
 		this.selected.clear();
 		this.createRequest = undefined;
 		await this.refresh();

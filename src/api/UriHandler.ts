@@ -10,7 +10,7 @@ export interface AutomationPermissions {
 
 export type UriRequest =
 	| { readonly action: 'pick'; readonly type: string; readonly query: string }
-	| { readonly action: 'create'; readonly type: string; readonly name: string }
+	| { readonly action: 'create'; readonly type: string; readonly name: string; readonly templatePath?: string }
 	| { readonly action: 'open'; readonly type: string; readonly name: string }
 	| { readonly action: 'schema'; readonly type: string };
 
@@ -37,7 +37,15 @@ export function parseUriRequest(params: Readonly<Record<string, string>>): UriRe
 	switch (action) {
 		case 'pick':
 			return { action, type: required(params, 'type', action), query: params['query'] ?? '' };
-		case 'create':
+		case 'create': {
+			const templatePath = params['templatePath']?.trim();
+			return {
+				action,
+				type: required(params, 'type', action),
+				name: required(params, 'name', action),
+				...(templatePath ? { templatePath } : {}),
+			};
+		}
 		case 'open':
 			return {
 				action,
@@ -56,7 +64,7 @@ export function parseUriRequest(params: Readonly<Record<string, string>>): UriRe
 /** What the handler calls once a request is accepted. Satisfied by `PublicApi` plus a schema view. */
 export interface UriTargets {
 	pickEntities(typeId: string, query: string): Promise<{ readonly path: string } | undefined>;
-	createEntity(typeId: string, name: string): Promise<{ readonly path: string }>;
+	createEntity(typeId: string, name: string, templatePath?: string): Promise<{ readonly path: string }>;
 	openEntity(typeId: string, name: string): Promise<unknown>;
 	/** Shows the type's schema (for example by opening the schema editor). */
 	showSchema(typeId: string): Promise<void>;
@@ -98,7 +106,7 @@ export class UriHandler {
 				return;
 			case 'create': {
 				if (!(await this.mutationAllowed(request))) return;
-				const ref = await targets.createEntity(request.type, request.name);
+				const ref = await targets.createEntity(request.type, request.name, request.templatePath);
 				await this.deps.openFile(ref.path);
 				return;
 			}
@@ -116,7 +124,7 @@ export class UriHandler {
 		}
 		if (!permissions.confirmMutations) return true;
 		const accepted = await this.deps.confirm(
-			`A link wants to create "${request.name}" as a new ${request.type}. Allow it?`,
+			`A link wants to create "${request.name}" as a new ${request.type}${request.templatePath ? ` using template "${request.templatePath}"` : ''}. Allow it?`,
 		);
 		if (!accepted) this.deps.notifier.info('Schema manager: the request was declined.');
 		return accepted;

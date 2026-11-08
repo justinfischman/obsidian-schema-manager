@@ -8,8 +8,14 @@ export interface ApiPicker {
 
 /** The entity operations the API needs. Satisfied by `EntityRepository`. */
 export interface ApiRepository {
-	create(typeId: string, name: string): Promise<EntityRef>;
+	/** `content` replaces the generated note content when given. */
+	create(typeId: string, name: string, content?: string): Promise<EntityRef>;
 	findExact(typeId: string, name: string): Promise<EntityRef | undefined>;
+}
+
+/** Renders a template note for a new entity. Satisfied by `TemplateSync`; rejects unsafe or missing paths. */
+export interface ApiTemplates {
+	renderFrom(entityType: EntityType, name: string, templatePath: string): Promise<string>;
 }
 
 /** Read access to entity types. Satisfied by `SchemaRegistry`. */
@@ -21,6 +27,7 @@ export interface PublicApiDeps {
 	readonly picker: ApiPicker;
 	readonly repository: ApiRepository;
 	readonly schemas: ApiSchemas;
+	readonly templates: ApiTemplates;
 	readonly openFile: (path: string) => Promise<void>;
 }
 
@@ -42,11 +49,18 @@ export class PublicApi {
 		return this.deps.picker.pick(typeId, query);
 	}
 
-	/** Creates an entity note (a taken name gets a numeric suffix) and returns its reference. */
-	async createEntity(typeId: string, name: string): Promise<EntityRef> {
-		this.requireType(typeId);
+	/**
+	 * Creates an entity note (a taken name gets a numeric suffix) and returns its reference.
+	 * `templatePath` names a vault template note whose rendered content becomes the new note,
+	 * instead of the generated frontmatter. It is validated like a type's `templatePath`.
+	 */
+	async createEntity(typeId: string, name: string, templatePath?: string): Promise<EntityRef> {
+		const type = this.requireType(typeId);
 		if (name.trim() === '') throw new ApiError('Entity name must not be empty');
-		return this.deps.repository.create(typeId, name);
+		const path = templatePath?.trim();
+		if (path === undefined || path === '') return this.deps.repository.create(typeId, name);
+		const content = await this.deps.templates.renderFrom(type, name, path);
+		return this.deps.repository.create(typeId, name, content);
 	}
 
 	/** Opens the entity whose name or alias matches; throws when there is none. */

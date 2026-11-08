@@ -60,7 +60,11 @@ export class TemplateSync {
 
 	/** Renders the entity type's template for a new note named `name` and returns the content. */
 	async renderNew(entityType: EntityType, name: string): Promise<string> {
-		const path = entityType.templatePath;
+		return this.renderFrom(entityType, name, entityType.templatePath);
+	}
+
+	/** Like `renderNew`, but from an explicit template note. The path gets the same safety checks. */
+	async renderFrom(entityType: EntityType, name: string, path: string | undefined): Promise<string> {
 		const problem = pathProblem(path);
 		if (problem || path === undefined) throw new Error(`templatePath ${problem ?? 'is not set'}`);
 		if (!(await this.reader.exists(path))) throw new Error(`Template not found: ${path}`);

@@ -15,6 +15,7 @@ function makeApi(opened: string[] = []): PublicApi {
 			findExact: async (_typeId, name) => (name === 'Ann' ? ann : undefined),
 		},
 		schemas: { get: (id) => (id === 'person' ? person : undefined) },
+		templates: { renderFrom: async (_type, name, path) => `${path}:${name}` },
 		openFile: async (path) => {
 			opened.push(path);
 		},
@@ -30,6 +31,34 @@ describe('PublicApi', () => {
 		await api.openEntity('person', 'Ann');
 		expect(opened).toEqual(['People/Ann.md']);
 		expect(api.getSchema('person')).toBe(person);
+	});
+
+	it('renders an explicit templatePath and creates with its content', async () => {
+		const contents: (string | undefined)[] = [];
+		const api = new PublicApi({
+			picker: { pick: async () => ann },
+			repository: {
+				create: async (typeId, name, content) => {
+					contents.push(content);
+					return new EntityRef(typeId, `People/${name}.md`, name);
+				},
+				findExact: async () => undefined,
+			},
+			schemas: { get: (id) => (id === 'person' ? person : undefined) },
+			templates: {
+				renderFrom: async (_type, name, path) => {
+					if (path.includes('..')) throw new Error('templatePath contains ".."');
+					return `${path}:${name}`;
+				},
+			},
+			openFile: async () => undefined,
+		});
+		await api.createEntity('person', 'Bob', ' T/p.md ');
+		await api.createEntity('person', 'Cy', '  ');
+		await api.createEntity('person', 'Di');
+		expect(contents).toEqual(['T/p.md:Bob', undefined, undefined]);
+		await expect(api.createEntity('person', 'Ed', '../x.md')).rejects.toThrow(/templatePath/);
+		expect(contents).toHaveLength(3);
 	});
 
 	it('rejects unknown types, missing entities and empty names', async () => {

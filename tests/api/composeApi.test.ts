@@ -44,6 +44,7 @@ describe('composeApi', () => {
 		composition = composeApi({
 			picker,
 			schemas,
+			templates: { renderFrom: async () => '' },
 			settings: () => settings.get(),
 			notifier,
 			confirm: async (message) => {

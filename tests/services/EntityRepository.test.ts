@@ -45,6 +45,11 @@ describe('EntityRepository', () => {
 		expect(vault.hasFolder('People')).toBe(true);
 	});
 
+	it('writes the given content instead of generated frontmatter', async () => {
+		const ref = await repo.create('person', 'Ada', '---\nentityType: "person"\n---\nBody\n');
+		expect(await vault.reader.read(ref.path)).toBe('---\nentityType: "person"\n---\nBody\n');
+	});
+
 	it('uses a {name} folder pattern and sanitises the name', async () => {
 		const ref = await repo.create('project', 'A/B: plan');
 		expect(ref.name).toBe('A-B- plan');
