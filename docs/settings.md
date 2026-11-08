@@ -16,8 +16,9 @@ Open **Settings → Community plugins → Schema Manager**. Settings are stored 
 | Templates | Update templates when a schema changes | On | Syncs templates after a schema change. |
 | Bases | Regenerate bases when a schema changes | On | Rewrites generated `.base` files after a schema change. |
 | Import and export | Export / Import entity types | | Export copies all entity types and schemas to the clipboard as JSON. Import adds or overwrites types; it is validated and all-or-nothing, and it does not migrate notes. |
-| Automation | Allow link actions that change notes | Off | Lets `obsidian://` links create notes. See [automation](automation.md). |
-| Automation | Confirm before running | On | Asks before a link creates a note. Disabled while the option above is off. |
+| Log types | Add log type, Edit, Copy query, Delete | | Log types describe one list line, such as an expense (see [ADR 0007](decisions/0007-log-types.md)). The editor sets name, ID, **Task lines** (fixed after creation), **Add tag**, an optional **Date field** and the fields. The editor warns that edits affect new lines only, that there is no migration and no backup, and that the task option is fixed. **Copy query** copies ready Dataview queries for the type to the clipboard; the query forms are not yet verified in Dataview. Types are stored in `.schema-manager/logtypes/` and included in schema export as an optional `logTypes` list (export version stays 1). Import rolls back if a log type fails to save. |
+| Automation | Allow link actions that change notes | Off | Lets `obsidian://` links create notes or add log lines. See [automation](automation.md). |
+| Automation | Confirm before running | On | Asks before a link creates a note or adds a log line. Disabled while the option above is off. |
 | Advanced | Reset settings to defaults | | Restores every option. Entity types, schemas and notes are not touched. |
 
 Not built yet: editable entity type key, an "open folder" button, file export.

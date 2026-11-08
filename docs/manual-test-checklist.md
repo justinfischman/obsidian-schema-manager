@@ -55,6 +55,19 @@ Automated tests use fakes; none of the items below has been tried in Obsidian ye
 - [ ] Toggling the setting takes effect without reloading the plugin.
 - [ ] `app.plugins.plugins['schema-manager'].api.getSchema('<id>')` works from the developer console.
 
+## Log types ([ADR 0007](decisions/0007-log-types.md))
+- [ ] **Settings → Log types → Add log type**: create an `expense` type (task lines on, a number `cost`, a checkbox `paid`). The editor shows the three warnings (new lines only, no migration or backup, task option fixed).
+- [ ] **Insert log line** with the cursor in a note: the form opens, and the line `- [ ] desc [logType:: expense] [cost:: 42]` appears at the cursor. An unchecked `paid` is omitted; checked writes `[paid:: true]`.
+- [ ] With text selected, **Insert log line** keeps the selected text and inserts the line after it.
+- [ ] In a note named `YYYY-MM-DD.md` no `[date::]` is added; in another note one is written. Inserting never creates a note or folder.
+- [ ] With no editor open (for example only the graph view), **Insert log line** copies the line to the clipboard and shows a notice.
+- [ ] Shortcut or browser: `obsidian://schema-manager?op=log&type=expense&text=Lunch&cost=12&note=Daily/2026-11-08.md` with mutations off is refused; on with confirm shows the dialog; Allow appends the line to the existing note.
+- [ ] A link with a missing note, a `.json` path, a hidden-folder path or a `..` path is refused and creates nothing.
+- [ ] A list field set as `people=A\,B,C` through a link gives two items (`A,B` and `C`).
+- [ ] **Validate log lines** reports a hand-edited bad line (unknown field, bad number, wrong type id) and changes no note; with none bad it reports "no problems".
+- [ ] Unverified: **Copy query** on a type with a person and an amount field copies Dataview blocks; paste them into a note and confirm each renders in Dataview (`FLATTEN file.lists`, `L.key` inline fields, grouping on a combined key). Fix `LogQueryBuilder` if Dataview rejects a form.
+- [ ] Export, then import in another vault: log types come back; a corrupt log type file in `.schema-manager/logtypes/` is reported at startup and the others load.
+
 ## Schema editor paths
 - [ ] Edit an entity type, type `Library/Books.base` in **Base path** and save: the file appears and **Open entity base** opens it; an unsafe path such as `../x` shows an inline message and blocks save; Tab reaches both path fields and Ctrl/Cmd+Enter saves.
 - [ ] Edit an entity type with a blank **Base path**: the placeholder shows `<folder>/<Type name>.base` and follows the folder field; saving creates that file, and **Open entity base** opens it.

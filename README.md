@@ -21,6 +21,8 @@ Copy `main.js`, `manifest.json` and `styles.css` to `<Vault>/.obsidian/plugins/s
 
 Keyboard: type `@@book:Dune` in a note for a popup that links or creates the entity, or run **Quick create entity**. **Open entity base** opens the base of a chosen type. See [keyboard](docs/keyboard.md).
 
+Log types: run **Insert log line** to add a typed list line (for example an expense) at the cursor, and **Validate log lines** to check existing ones; define types under **Settings → Schema Manager → Log types** ([ADR 0007](docs/decisions/0007-log-types.md)).
+
 Other commands: **Insert entity link**, **Sync templates for all entity types**, **Regenerate bases for all entity types**, **Open base for this note's entity type**, **Validate all entities against their schemas**.
 
 ## Documentation
