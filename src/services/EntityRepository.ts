@@ -127,7 +127,8 @@ export class EntityRepository {
 		return [FENCE, ...lines, FENCE, ''].join('\n');
 	}
 
-	private async aliasesOf(path: string): Promise<string[]> {
+	/** The note's frontmatter aliases, trimmed and lowercased. */
+	async aliasesOf(path: string): Promise<string[]> {
 		const aliases = (await this.frontmatter.read(path)).aliases;
 		if (!Array.isArray(aliases)) return [];
 		return aliases.filter((a): a is string => typeof a === 'string').map((a) => a.trim().toLowerCase());

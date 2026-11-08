@@ -35,6 +35,25 @@ Other plugins can reach it as `app.plugins.plugins['schema-manager'].api` once t
 | `createEntity(typeId, name)` | `Promise<EntityRef>` | Throws `ApiError` for an empty name or unknown type. Does not open the note. |
 | `openEntity(typeId, name)` | `Promise<EntityRef>` | Opens the note; throws `ApiError` when none matches. |
 | `getSchema(typeId)` | `EntityType` | Throws `ApiError` for an unknown type. |
+| `listTypes()` | `readonly EntityType[]` | Every defined type. |
+| `resolveMentions(text, typeIds?)` | `Promise<Mention[]>` | Entities named in `text`; see Scripting. Rejects for an unknown type id. |
+
+## Scripting
+
+Scripts (QuickAdd, Templater, Shortcuts) need only the schema definitions. `resolveMentions` reads each type's own folder and matches entity names and aliases as whole words, case-insensitively, ignoring terms under three characters. The longest match wins and matches never overlap. Each `Mention` has `typeId`, `ref`, `matched` (text as written), `start` and `end`.
+
+```js
+const api = app.plugins.plugins['schema-manager'].api;
+const text = 'Lunch with annie in Paris';
+// List the types: api.listTypes().map((t) => t.id)
+const mentions = await api.resolveMentions(text); // or resolveMentions(text, ['person'])
+let linked = text;
+for (const m of [...mentions].sort((a, b) => b.start - a.start)) {
+	const link = m.matched === m.ref.name ? `[[${m.ref.name}]]` : `[[${m.ref.name}|${m.matched}]]`;
+	linked = linked.slice(0, m.start) + link + linked.slice(m.end);
+}
+// linked: 'Lunch with [[Ann Lee|annie]] in [[Paris]]'
+```
 
 ## Security note
 

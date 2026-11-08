@@ -1,5 +1,6 @@
 import type { EntityRef } from '../domain/EntityRef';
 import type { EntityType } from '../domain/EntityType';
+import type { Mention } from '../services/MentionResolver';
 
 /** Shows the entity picker for one type; resolves to the choice, or undefined when dismissed. */
 export interface ApiPicker {
@@ -21,6 +22,12 @@ export interface ApiTemplates {
 /** Read access to entity types. Satisfied by `SchemaRegistry`. */
 export interface ApiSchemas {
 	get(id: string): EntityType | undefined;
+	list(): readonly EntityType[];
+}
+
+/** Finds the entities a text mentions. Satisfied by `MentionResolver`. */
+export interface ApiMentions {
+	resolve(text: string, typeIds?: readonly string[]): Promise<Mention[]>;
 }
 
 export interface PublicApiDeps {
@@ -28,6 +35,7 @@ export interface PublicApiDeps {
 	readonly repository: ApiRepository;
 	readonly schemas: ApiSchemas;
 	readonly templates: ApiTemplates;
+	readonly mentions: ApiMentions;
 	readonly openFile: (path: string) => Promise<void>;
 }
 
@@ -75,6 +83,16 @@ export class PublicApi {
 	/** The entity type, including its schema. */
 	getSchema(typeId: string): EntityType {
 		return this.requireType(typeId);
+	}
+
+	/** All entity types, including their schemas. */
+	listTypes(): readonly EntityType[] {
+		return this.deps.schemas.list();
+	}
+
+	/** The entities `text` mentions by name or alias, optionally limited to some types. */
+	async resolveMentions(text: string, typeIds?: readonly string[]): Promise<Mention[]> {
+		return this.deps.mentions.resolve(text, typeIds);
 	}
 
 	private requireType(typeId: string): EntityType {
