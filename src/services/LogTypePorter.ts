@@ -15,6 +15,13 @@ export class LogTypeImportError extends Error {
 	}
 }
 
+/** The original error, with the files an undo could not restore added to its message. Unchanged when none. */
+export function withUndoFailures(error: unknown, stuck: readonly string[]): unknown {
+	if (stuck.length === 0) return error;
+	const message = error instanceof Error ? error.message : String(error);
+	return new Error(`${message}. Could not undo: ${stuck.join(', ')}`, { cause: error });
+}
+
 export interface LogTypeImportEntry {
 	readonly action: 'add' | 'replace' | 'unchanged';
 	readonly type: LogType;
@@ -73,30 +80,34 @@ export class LogTypePorter {
 		return entries;
 	}
 
-	/** Saves every changed entry. If a save fails, the entries already saved are put back and the error is rethrown. */
+	/**
+	 * Saves every changed entry. If a save fails, every entry tried so far, including the failing one, is put back
+	 * and the error is rethrown, naming any file that could not be put back.
+	 */
 	async save(entries: readonly LogTypeImportEntry[]): Promise<void> {
-		const saved: LogTypeImportEntry[] = [];
+		const tried: LogTypeImportEntry[] = [];
 		try {
 			for (const entry of entries.filter((e) => e.action !== 'unchanged')) {
+				tried.push(entry);
 				await this.store.save(entry.type);
-				saved.push(entry);
 			}
 		} catch (error) {
-			await this.rollback(saved);
-			throw error;
+			throw withUndoFailures(error, await this.rollback(tried));
 		}
 	}
 
-	/** Best effort: puts back earlier files, newest first. A failure here must not hide the original error. */
-	async rollback(saved: readonly LogTypeImportEntry[]): Promise<void> {
-		for (const entry of [...saved].reverse()) {
+	/** Best effort: puts back earlier files, newest first. Returns the ids that could not be put back. */
+	async rollback(tried: readonly LogTypeImportEntry[]): Promise<string[]> {
+		const stuck: string[] = [];
+		for (const entry of [...tried].reverse()) {
 			try {
 				if (entry.existing) await this.store.save(entry.existing);
 				else await this.store.remove(entry.type.id);
 			} catch {
-				// Nothing more can be done; the original error is reported by the caller.
+				stuck.push(entry.type.id);
 			}
 		}
+		return stuck;
 	}
 
 	/** Puts the changed entries in the registry and counts them. */

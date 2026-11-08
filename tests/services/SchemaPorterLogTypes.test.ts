@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { EntityType } from '../../src/domain/EntityType';
 import { createDefaultPropertyTypes } from '../../src/domain/properties/defaultPropertyTypes';
 import { Schema } from '../../src/domain/Schema';
+import type { HiddenFileStore } from '../../src/ports/HiddenFileStore';
 import { EventBus } from '../../src/services/EventBus';
 import { LogTypePorter } from '../../src/services/LogTypePorter';
 import { LogTypeRegistry } from '../../src/services/LogTypeRegistry';
@@ -25,14 +26,14 @@ interface Env {
 	porter: SchemaPorter;
 }
 
-function setup(): Env {
+function setup(wrapLogFiles: (files: HiddenFileStore) => HiddenFileStore = (files) => files): Env {
 	const vault = new InMemoryVault();
 	const events = new EventBus();
 	const propertyTypes = createDefaultPropertyTypes();
 	const schemas = new SchemaRegistry(events);
 	const schemaStore = new SchemaStore(vault.hiddenStore, propertyTypes, new RecordingNotifier());
 	const logRegistry = new LogTypeRegistry(events);
-	const logStore = new LogTypeStore(vault.hiddenStore, propertyTypes);
+	const logStore = new LogTypeStore(wrapLogFiles(vault.hiddenStore), propertyTypes);
 	const porter = new SchemaPorter(schemaStore, schemas, new LogTypePorter(logStore, logRegistry));
 	return { vault, logStore, logRegistry, schemas, porter };
 }
@@ -133,5 +134,47 @@ describe('SchemaPorter with log types', () => {
 		expect(await env.vault.hiddenStore.list('.schema-manager/schemas')).toEqual([]);
 		expect(await env.vault.hiddenStore.read(`${LOG_TYPE_FOLDER}/note.json`)).toBe('{not json');
 		expect(env.schemas.list()).toEqual([]);
+	});
+
+	describe('when a log type write lands and then throws', () => {
+		const path = `${LOG_TYPE_FOLDER}/note.json`;
+
+		/** Log type files are written, then the write fails; removing them fails too when `lockedRemove` is set. */
+		function flaky(lockedRemove: boolean): (files: HiddenFileStore) => HiddenFileStore {
+			return (files) => ({
+				...files,
+				write: async (target, content) => {
+					await files.write(target, content);
+					if (target === path) throw new Error('disk full');
+				},
+				remove: (target) =>
+					lockedRemove && target === path ? Promise.reject(new Error('locked')) : files.remove(target),
+			});
+		}
+
+		async function failApply(lockedRemove: boolean): Promise<Error> {
+			env = setup(flaky(lockedRemove));
+			const logTypes = [JSON.parse(env.logStore.snapshot(notesType())) as unknown];
+			const plan = await env.porter.prepare(document(personEvent(env), logTypes));
+			try {
+				await env.porter.apply(plan);
+			} catch (error) {
+				return error as Error;
+			}
+			throw new Error('expected a rejection');
+		}
+
+		it('removes the file that was written and leaves no registry entry', async () => {
+			const error = await failApply(false);
+			expect(error.message).toBe('disk full');
+			expect(await env.vault.hiddenStore.exists(path)).toBe(false);
+			expect(await env.vault.hiddenStore.list('.schema-manager/schemas')).toEqual([]);
+			expect(env.logRegistry.list()).toEqual([]);
+		});
+
+		it('names the file when it cannot be put back', async () => {
+			const error = await failApply(true);
+			expect(error.message).toBe('disk full. Could not undo: note');
+		});
 	});
 });

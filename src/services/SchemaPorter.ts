@@ -1,6 +1,12 @@
 import { EntityType } from '../domain/EntityType';
 import { Schema } from '../domain/Schema';
-import { LogTypeImportError, type LogTypeImportEntry, type LogTypeImportResult, type LogTypePorter } from './LogTypePorter';
+import {
+	LogTypeImportError,
+	withUndoFailures,
+	type LogTypeImportEntry,
+	type LogTypeImportResult,
+	type LogTypePorter,
+} from './LogTypePorter';
 import type { SchemaRegistry } from './SchemaRegistry';
 import type { SchemaStore } from './SchemaStore';
 import { identityProblem } from './TypeIdentityCheck';
@@ -121,20 +127,19 @@ export class SchemaPorter {
 
 	/**
 	 * Saves every changed entry, then publishes them to the registry so `schema-changed` fires.
-	 * If a save fails, the entries already saved are put back and the error is rethrown.
+	 * If a save fails, every entry tried, including the failing one, is put back and the error is rethrown.
 	 */
 	async apply(plan: ImportPlan): Promise<ImportResult> {
 		const changed = plan.entries.filter((entry) => entry.action !== 'unchanged');
-		const saved: ImportEntry[] = [];
+		const tried: ImportEntry[] = [];
 		try {
 			for (const entry of changed) {
+				tried.push(entry);
 				await this.store.save(entry.type);
-				saved.push(entry);
 			}
 			await this.logTypes?.save(plan.logTypeEntries);
 		} catch (error) {
-			await this.rollback(saved);
-			throw error;
+			throw withUndoFailures(error, await this.rollback(tried));
 		}
 		for (const entry of changed) this.registry.set(entry.type);
 		const logTypes = this.logTypes?.publish(plan.logTypeEntries);
@@ -186,16 +191,18 @@ export class SchemaPorter {
 		return { action: 'replace', type: withVersion(type, version), existing };
 	}
 
-	/** Best effort: puts back earlier files, newest first. A failure here must not hide the original error. */
-	private async rollback(saved: readonly ImportEntry[]): Promise<void> {
-		for (const entry of [...saved].reverse()) {
+	/** Best effort: puts back earlier files, newest first. Returns the ids that could not be put back. */
+	private async rollback(tried: readonly ImportEntry[]): Promise<string[]> {
+		const stuck: string[] = [];
+		for (const entry of [...tried].reverse()) {
 			try {
 				if (entry.existing) await this.store.save(entry.existing);
 				else await this.store.remove(entry.type.id);
 			} catch {
-				// Nothing more can be done; the original error is reported by the caller.
+				stuck.push(entry.type.id);
 			}
 		}
+		return stuck;
 	}
 }
 
