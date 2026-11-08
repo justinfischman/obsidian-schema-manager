@@ -11,7 +11,6 @@ describe('loadSettings', () => {
 			settingsVersion,
 			entityTypeKey: 'kind',
 			removedPropertyPolicy: 'delete',
-			backupBeforeMigration: false,
 			templateEngine: 'builtin',
 			migrationBatchSize: 10,
 			syncTemplatesOnChange: false,
@@ -29,7 +28,6 @@ describe('loadSettings', () => {
 			settingsVersion,
 			entityTypeKey: '  ',
 			removedPropertyPolicy: 'nuke',
-			backupBeforeMigration: 'yes',
 			templateEngine: 3,
 			migrationBatchSize: -2,
 			syncTemplatesOnChange: 'no',
@@ -51,6 +49,12 @@ describe('loadSettings', () => {
 		const result = loadSettings({ settingsVersion, linkStyle: 'alias', migrationBatchSize: 7 });
 		expect(result).toEqual({ ...DEFAULT_SETTINGS, migrationBatchSize: 7 });
 		expect('linkStyle' in result).toBe(false);
+	});
+
+	it('ignores a stored legacy backupBeforeMigration without error', () => {
+		const result = loadSettings({ settingsVersion, backupBeforeMigration: true, migrationBatchSize: 7 });
+		expect(result).toEqual({ ...DEFAULT_SETTINGS, migrationBatchSize: 7 });
+		expect('backupBeforeMigration' in result).toBe(false);
 	});
 
 	it('migrates legacy typeKey for version 0 and absent version', () => {

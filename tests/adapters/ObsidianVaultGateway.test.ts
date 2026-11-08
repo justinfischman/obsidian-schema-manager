@@ -33,6 +33,10 @@ class FakeAdapter implements HiddenAdapter {
 	async remove(path: string): Promise<void> {
 		this.files.delete(path);
 	}
+	async rmdir(path: string): Promise<void> {
+		for (const key of [...this.files.keys()]) if (key.startsWith(`${path}/`)) this.files.delete(key);
+		this.folders.delete(path);
+	}
 	async list(path: string): Promise<{ files: string[]; folders: string[] }> {
 		if (!this.folders.has(path)) throw new Error(`ENOENT ${path}`);
 		const direct = (p: string): boolean => p.startsWith(`${path}/`) && !p.slice(path.length + 1).includes('/');

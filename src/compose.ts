@@ -27,7 +27,6 @@ import { EventBus, type Unsubscribe } from './services/EventBus';
 import type { SettingsPatch } from './services/SettingsStore';
 import { InlineEntityParser } from './services/InlineEntityParser';
 import { LinkInserter } from './services/LinkInserter';
-import { MigrationBackup } from './services/migration/MigrationBackup';
 import { MigrationRunner } from './services/migration/MigrationRunner';
 import { UndoLog } from './services/migration/UndoLog';
 import { SchemaChangeAutomation } from './services/SchemaChangeAutomation';
@@ -38,6 +37,7 @@ import { TemplateSync } from './services/TemplateSync';
 import { ObsidianDialogs } from './ui/ObsidianDialogs';
 import type { EntityTypesSource } from './ui/settings/EntityTypesSection';
 import { SchemaPortFlow, type SchemaPortActions } from './ui/settings/SchemaPortFlow';
+import type { MigrationHistoryActions } from './ui/settings/SchemaChangesSection';
 import type { StatusSource } from './ui/settings/StatusSection';
 
 export interface Composition {
@@ -49,6 +49,8 @@ export interface Composition {
 	readonly entityTypes: EntityTypesSource;
 	/** Schema export and import for the settings tab. */
 	readonly schemaPort: SchemaPortActions;
+	/** Clears stored migration undo records for the settings tab. */
+	readonly migrationHistory: MigrationHistoryActions;
 	/** The surface other plugins call. */
 	readonly api: PublicApi;
 	/** Handles obsidian://schema-manager requests. */
@@ -99,8 +101,7 @@ export function compose(
 	const baseGenerator = new BaseGenerator(gateway.reader, gateway.writer, gateway.hiddenStore, settings().entityTypeKey);
 
 	const undoLog = new UndoLog(gateway.hiddenStore, clock);
-	const backup = new MigrationBackup(gateway.reader, gateway.hiddenStore);
-	const migrationRunner = new MigrationRunner(gateway.frontmatter, undoLog, suppressor, backup);
+	const migrationRunner = new MigrationRunner(gateway.frontmatter, undoLog, suppressor);
 
 	const parser = new InlineEntityParser(() => schemas.list());
 	const suggestions = new EntitySuggestions();
@@ -217,6 +218,7 @@ export function compose(
 		automation,
 		entityTypes,
 		schemaPort,
+		migrationHistory: undoLog,
 		confirm: context.confirm,
 		status: { typeCount: () => schemas.list().length, templaterEnabled: () => detector.isEnabled(TEMPLATER_ID) },
 		loadTypes: async () => {

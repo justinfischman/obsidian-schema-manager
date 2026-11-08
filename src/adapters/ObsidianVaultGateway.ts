@@ -32,6 +32,7 @@ export interface HiddenAdapter {
 	read(path: string): Promise<string>;
 	write(path: string, data: string): Promise<void>;
 	remove(path: string): Promise<void>;
+	rmdir(path: string, recursive: boolean): Promise<void>;
 	list(path: string): Promise<{ files: string[]; folders: string[] }>;
 	mkdir(path: string): Promise<void>;
 }
@@ -164,6 +165,10 @@ export class ObsidianVaultGateway {
 				await adapter.write(clean, content);
 			},
 			remove: async (path) => adapter.remove(cleanPath(path)),
+			removeFolder: async (path) => {
+				const clean = cleanPath(path);
+				if (await adapter.exists(clean)) await adapter.rmdir(clean, true);
+			},
 			list: async (folder) => {
 				const clean = cleanPath(folder);
 				if (!(await adapter.exists(clean))) return [];

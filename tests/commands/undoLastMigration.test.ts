@@ -119,13 +119,13 @@ describe('UndoLastMigrationCommand', () => {
 		expect((await f.undoLog.load(id)).undoneAt).toBeDefined();
 	});
 
-	it('undoes only the latest record', async () => {
+	it('undoes the latest record; the older one was pruned', async () => {
 		const f = createFixture();
 		const first = await migrate(f);
 		f.clock.advance(1000);
 		const second = await migrate(f);
 		await new UndoLastMigrationCommand(f.context).run();
 		expect((await f.undoLog.load(second)).undoneAt).toBeDefined();
-		expect((await f.undoLog.load(first)).undoneAt).toBeUndefined();
+		await expect(f.undoLog.load(first)).rejects.toThrow('not found');
 	});
 });

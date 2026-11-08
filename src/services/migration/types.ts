@@ -105,8 +105,6 @@ export interface MigrationRunOptions {
 	readonly onProgress?: (progress: MigrationProgress) => void;
 	/** Continue a partial record instead of starting a new one. */
 	readonly resume?: UndoRecord;
-	/** Copy each touched note's raw content to the backup folder before editing it. */
-	readonly backup?: boolean;
 	/** Stored in the undo record so an undo can restore the schema as well as the notes. */
 	readonly schemaBefore?: string;
 }

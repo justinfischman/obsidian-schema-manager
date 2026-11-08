@@ -13,7 +13,6 @@ import type {
 	UndoEntry,
 	UndoRecord,
 } from './types';
-import type { MigrationBackup } from './MigrationBackup';
 import type { UndoLog } from './UndoLog';
 
 /** Applies a migration plan note by note, recording how to undo every edit. */
@@ -24,7 +23,6 @@ export class MigrationRunner {
 		private readonly frontmatter: FrontmatterEditor,
 		private readonly undo: UndoLog,
 		private readonly suppressor: ChangeSuppressor,
-		private readonly backup?: MigrationBackup,
 	) {}
 
 	async run(plan: MigrationPlan, options: MigrationRunOptions): Promise<MigrationResult> {
@@ -52,7 +50,6 @@ export class MigrationRunner {
 		if (!Number.isInteger(options.batchSize) || options.batchSize < 1) {
 			throw new Error('batchSize must be a positive integer');
 		}
-		if (options.backup === true && this.backup === undefined) throw new Error('Backup requested but no backup is configured');
 		const resume = options.resume;
 		if (resume?.undoneAt !== undefined) throw new Error(`Migration ${resume.id} was already undone`);
 		if (resume !== undefined && resume.typeId !== plan.typeId) {
@@ -97,10 +94,6 @@ export class MigrationRunner {
 				} catch (error) {
 					failed.push(failure(note.path, error));
 				}
-			}
-			// A backup failure aborts the batch before undo data is saved or any note is edited.
-			if (options.backup === true && this.backup !== undefined) {
-				await this.backup.backUp(base.id, todo.map((note) => note.path));
 			}
 			// Undo data is durable before any edit in this batch; a save failure aborts here.
 			await save(false, [...new Set([...pending, ...todo.map((note) => note.path)])]);

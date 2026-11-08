@@ -85,6 +85,7 @@ export class InMemoryVault {
 			read: (path) => this.hiddenRead(path),
 			write: (path, content) => this.hiddenWrite(path, content),
 			remove: (path) => this.hiddenRemove(path),
+			removeFolder: (path) => this.hiddenRemoveFolder(path),
 			list: (folder) => this.hiddenList(folder),
 		};
 	}
@@ -165,6 +166,11 @@ export class InMemoryVault {
 	async hiddenRemove(path: string): Promise<void> {
 		this.maybeFail('hiddenRemove', path);
 		this.hidden.delete(path);
+	}
+
+	async hiddenRemoveFolder(folder: string): Promise<void> {
+		this.maybeFail('hiddenRemove', folder);
+		for (const key of [...this.hidden.keys()]) if (key.startsWith(`${folder}/`)) this.hidden.delete(key);
 	}
 
 	async hiddenList(folder: string): Promise<string[]> {

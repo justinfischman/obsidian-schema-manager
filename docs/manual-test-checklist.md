@@ -32,6 +32,8 @@ Automated tests use fakes; none of the items below has been tried in Obsidian ye
 ## Schema and notes
 - [ ] Rename, add, remove and retype a property on a few notes; preview shows the right counts; destructive ones ask for confirmation.
 - [ ] **Undo last migration** restores the notes and the schema; restart Obsidian first to check the record survives.
+- [ ] After two migrations, `.schema-manager/migrations` holds one file (the newest); no `.schema-manager/backups` folder exists (delete a leftover one by running a migration).
+- [ ] **Clear migration history** asks to confirm, then empties `.schema-manager/migrations`; **Undo last migration** then reports nothing to undo.
 - [ ] Comment preservation: YAML comments in a note's frontmatter survive an update and a migration.
 - [ ] Schema edit with an invalid schema leaves notes and schema unchanged.
 

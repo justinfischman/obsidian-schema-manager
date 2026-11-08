@@ -7,7 +7,6 @@ export interface SchemaManagerSettings {
 	readonly settingsVersion: number;
 	readonly entityTypeKey: string;
 	readonly removedPropertyPolicy: RemovedPropertyPolicy;
-	readonly backupBeforeMigration: boolean;
 	readonly templateEngine: TemplateEngine;
 	readonly migrationBatchSize: number;
 	readonly syncTemplatesOnChange: boolean;
@@ -26,7 +25,6 @@ export const DEFAULT_SETTINGS: SchemaManagerSettings = {
 	settingsVersion,
 	entityTypeKey: 'entityType',
 	removedPropertyPolicy: 'ask',
-	backupBeforeMigration: true,
 	templateEngine: 'auto',
 	migrationBatchSize: 50,
 	syncTemplatesOnChange: true,
@@ -97,7 +95,6 @@ export function loadSettings(raw: unknown): SchemaManagerSettings {
 			POLICIES,
 			DEFAULT_SETTINGS.removedPropertyPolicy,
 		),
-		backupBeforeMigration: flag(data.backupBeforeMigration, DEFAULT_SETTINGS.backupBeforeMigration),
 		syncTemplatesOnChange: flag(data.syncTemplatesOnChange, DEFAULT_SETTINGS.syncTemplatesOnChange),
 		regenerateBasesOnChange: flag(data.regenerateBasesOnChange, DEFAULT_SETTINGS.regenerateBasesOnChange),
 		allowUriMutations: flag(data.allowUriMutations, DEFAULT_SETTINGS.allowUriMutations),

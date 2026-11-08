@@ -7,7 +7,6 @@ import { NumberPropertyType } from '../../../src/domain/properties/NumberPropert
 import { PropertyTypeRegistry } from '../../../src/domain/properties/PropertyTypeRegistry';
 import { TextPropertyType } from '../../../src/domain/properties/TextPropertyType';
 import type { ChangeSuppressor } from '../../../src/ports/ChangeSuppressor';
-import { MigrationBackup } from '../../../src/services/migration/MigrationBackup';
 import { MigrationPlanner } from '../../../src/services/migration/MigrationPlanner';
 import { MigrationRunner } from '../../../src/services/migration/MigrationRunner';
 import { UndoLog } from '../../../src/services/migration/UndoLog';
@@ -36,7 +35,7 @@ beforeEach(() => {
 	const entities = { list: async (t: string): Promise<EntityRef[]> => (await vault.listNotes('P')).map((p) => new EntityRef(t, p, p)) };
 	planner = new MigrationPlanner(entities, vault.frontmatter, types);
 	undo = new UndoLog(vault.hiddenStore, new FixedClock(new Date('2026-01-01T00:00:00.000Z')));
-	runner = new MigrationRunner(vault.frontmatter, undo, passthrough, new MigrationBackup(vault.reader, vault.hiddenStore));
+	runner = new MigrationRunner(vault.frontmatter, undo, passthrough);
 });
 
 async function snapshot(): Promise<Record<string, unknown>> {
@@ -45,10 +44,10 @@ async function snapshot(): Promise<Record<string, unknown>> {
 	return out;
 }
 
-async function migrate(op: DiffOperation, options: PlanOptions = {}, backup = false) {
+async function migrate(op: DiffOperation, options: PlanOptions = {}) {
 	const before = await snapshot();
 	const plan = await planner.plan('person', new SchemaDiff([op]), options);
-	const result = await runner.run(plan, { batchSize: 2, backup });
+	const result = await runner.run(plan, { batchSize: 2 });
 	return { before, plan, result };
 }
 
@@ -177,49 +176,5 @@ describe('failure mid-batch', () => {
 		expect(record.entries.map((e) => e.path)).toContain('P/b.md');
 		expect(record.pendingPaths).toEqual(['P/b.md']);
 		await expectUndoRestores(result.recordId, before);
-	});
-});
-
-describe('backup', () => {
-	const op: DiffOperation = { kind: 'remove', property: prop('rating', 'number') };
-
-	it('copies raw content of touched notes only, under the record id', async () => {
-		const raw = await vault.reader.read('P/a.md');
-		const { result } = await migrate(op, { removedPolicy: 'delete' }, true);
-		const base = `.schema-manager/backups/${result.recordId}`;
-		expect(await vault.hiddenStore.read(`${base}/P/a.md`)).toBe(raw);
-		expect(await vault.hiddenStore.read(`${base}/P/a.md`)).toContain('rating');
-		expect(await vault.hiddenStore.exists(`${base}/P/c.md`)).toBe(false);
-	});
-
-	it('writes no backup unless the flag is set', async () => {
-		const { result } = await migrate(op, { removedPolicy: 'delete' });
-		expect(await vault.hiddenStore.exists(`.schema-manager/backups/${result.recordId}/P/a.md`)).toBe(false);
-	});
-
-	it('aborts before any edit or undo data when the backup write fails', async () => {
-		const plan = await planner.plan('person', new SchemaDiff([op]), { removedPolicy: 'delete' });
-		const before = await snapshot();
-		vault.failOn('hiddenWrite');
-		await expect(runner.run(plan, { batchSize: 10, backup: true })).rejects.toThrow('Injected hiddenWrite');
-		vault.clearFailures();
-		expect(await snapshot()).toEqual(before);
-		expect(await undo.list()).toEqual([]);
-	});
-
-	it('aborts when a note path is unsafe, before writing any backup', async () => {
-		vault.seedNote('.schema-manager/x.md', { rating: 1 });
-		const plan = { typeId: 'person', operations: [], notes: [
-			{ path: 'P/a.md', changes: [{ kind: 'remove' as const, key: 'rating' }] },
-			{ path: '.schema-manager/x.md', changes: [{ kind: 'remove' as const, key: 'rating' }] },
-		] };
-		await expect(runner.run(plan, { batchSize: 10, backup: true })).rejects.toThrow('Refusing to back up');
-		expect(await vault.hiddenStore.list('.schema-manager/backups')).toEqual([]);
-		expect(await vault.frontmatter.read('P/a.md')).toHaveProperty('rating');
-	});
-
-	it('rejects the flag when no backup is configured', async () => {
-		const bare = new MigrationRunner(vault.frontmatter, undo, passthrough);
-		await expect(bare.run({ typeId: 'person', operations: [], notes: [] }, { batchSize: 1, backup: true })).rejects.toThrow('no backup');
 	});
 });
