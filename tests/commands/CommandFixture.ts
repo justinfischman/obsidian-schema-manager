@@ -1,7 +1,7 @@
 import type { CommandContext } from '../../src/commands/CommandContext';
 import type { FrontmatterValue } from '../../src/domain/PropertyDefinition';
 import type { MigrationPlan } from '../../src/services/migration/types';
-import type { ChoiceItem, EntityPickerOptions, MigrationConfirmation, PickerResult } from '../../src/ui/contracts';
+import type { ChoiceItem, EntityPickerOptions, MigrationConfirmation, PickerResult, QuickCreateResult } from '../../src/ui/contracts';
 import { EntityType } from '../../src/domain/EntityType';
 import { createDefaultPropertyTypes } from '../../src/domain/properties/defaultPropertyTypes';
 import { Schema } from '../../src/domain/Schema';
@@ -63,6 +63,8 @@ export interface DialogScript {
 	choiceItems: ChoiceItem[][];
 	prompt: string | undefined;
 	promptTitles: string[];
+	quick: QuickCreateResult | undefined;
+	quickAsked: number;
 }
 
 export function createFixture(types: readonly EntityType[] = [bookType()]): CommandFixture {
@@ -95,6 +97,8 @@ export function createFixture(types: readonly EntityType[] = [bookType()]): Comm
 		choiceItems: [],
 		prompt: undefined,
 		promptTitles: [],
+		quick: undefined,
+		quickAsked: 0,
 	};
 	const saved: EntityType[] = [];
 	const store = new SchemaStore(vault.hiddenStore, propertyTypes, notifier);
@@ -159,6 +163,12 @@ export function createFixture(types: readonly EntityType[] = [bookType()]): Comm
 				prompt: async (title) => {
 					script.promptTitles.push(title);
 					return script.prompt;
+				},
+			},
+			quickCreate: {
+				ask: async () => {
+					script.quickAsked++;
+					return script.quick;
 				},
 			},
 			choice: {

@@ -10,6 +10,8 @@ export interface SchemaChangedEvent {
 export interface SchemaManagerEvents {
 	'schema-changed': SchemaChangedEvent;
 	'types-loaded': { readonly count: number };
+	/** A type was added, replaced or removed (including renames). */
+	'types-changed': { readonly count: number };
 }
 
 export type EventName = keyof SchemaManagerEvents;

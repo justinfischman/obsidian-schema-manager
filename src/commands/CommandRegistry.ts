@@ -1,4 +1,6 @@
 import { CreateEntityCommand } from './createEntity';
+import { EntityCreator } from './EntityCreator';
+import { QuickCreateEntityCommand } from './quickCreateEntity';
 import type { Command, CommandContext } from './CommandContext';
 import { EditEntityTypeCommand } from './editEntityType';
 import { InsertEntityLinkCommand } from './insertEntityLink';
@@ -17,14 +19,18 @@ export interface CommandHost {
 
 /** Builds every command from one context and registers them with a plugin. */
 export class CommandRegistry {
-	constructor(private readonly context: CommandContext) {}
+	constructor(
+		private readonly context: CommandContext,
+		private readonly creator: EntityCreator = new EntityCreator(context),
+	) {}
 
 	commands(): readonly Command[] {
 		const c = this.context;
 		return [
 			new OpenEntityCommand(c),
 			new InsertEntityLinkCommand(c),
-			new CreateEntityCommand(c),
+			new CreateEntityCommand(c, this.creator),
+			new QuickCreateEntityCommand(c, this.creator),
 			new EditEntityTypeCommand(c),
 			new ManageEntityTypesCommand(c),
 			new SyncTemplatesCommand(c),

@@ -26,12 +26,15 @@ export class SchemaRegistry {
 	set(type: EntityType): void {
 		const previous = this.types.get(type.id);
 		this.types.set(type.id, type);
+		this.events.emit('types-changed', { count: this.types.size });
 		if (!previous) return;
 		const diff = previous.schema.diff(type.schema);
 		if (!diff.isEmpty()) this.events.emit('schema-changed', { entityType: type, diff });
 	}
 
 	remove(id: string): boolean {
-		return this.types.delete(id);
+		const removed = this.types.delete(id);
+		if (removed) this.events.emit('types-changed', { count: this.types.size });
+		return removed;
 	}
 }

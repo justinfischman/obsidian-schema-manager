@@ -10,6 +10,7 @@ import type {
 	EntityPickerDialog,
 	MigrationPreviewDialog,
 	PromptDialog,
+	QuickCreateDialog,
 	SchemaEditorDialog,
 } from '../ui/contracts';
 import type { BaseGenerator } from '../services/BaseGenerator';
@@ -27,6 +28,7 @@ export interface CommandDialogs {
 	readonly migrationPreview: MigrationPreviewDialog;
 	readonly choice: ChoiceDialog;
 	readonly prompt: PromptDialog;
+	readonly quickCreate: QuickCreateDialog;
 }
 
 /** Everything a command needs. Built by the composition root; no `obsidian` types. */
