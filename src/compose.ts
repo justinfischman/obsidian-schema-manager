@@ -129,6 +129,7 @@ export function compose(
 		removedPolicy: () => settings().removedPropertyPolicy,
 	});
 
+	const lineWriter = new ObsidianEditorInserter(() => app.workspace.activeEditor?.editor, gateway.reader, gateway.writer);
 	const context: CommandContext = {
 		schemas,
 		propertyTypes,
@@ -157,7 +158,7 @@ export function compose(
 		},
 		logTypes: logs.logTypes,
 		logLineInserter: new LogLineInserter(
-			new ObsidianEditorInserter(() => app.workspace.activeEditor?.editor, gateway.reader, gateway.writer),
+			lineWriter,
 			{ writeText: (text) => navigator.clipboard.writeText(text) },
 			notifier,
 		),
@@ -216,6 +217,10 @@ export function compose(
 	};
 
 	const { api, uri } = composeApi({
+		logTypes: logs.logTypes,
+		propertyTypes,
+		lineWriter,
+		activeFilePath: context.activeFilePath,
 		picker: dialogs.picker,
 		repository,
 		schemas,

@@ -12,7 +12,16 @@ export type UriRequest =
 	| { readonly action: 'pick'; readonly type: string; readonly query: string }
 	| { readonly action: 'create'; readonly type: string; readonly name: string; readonly templatePath?: string }
 	| { readonly action: 'open'; readonly type: string; readonly name: string }
-	| { readonly action: 'schema'; readonly type: string };
+	| { readonly action: 'schema'; readonly type: string }
+	| {
+			readonly action: 'log';
+			readonly type: string;
+			readonly text: string;
+			/** Raw field values by key; list fields are comma-separated. */
+			readonly fields: Readonly<Record<string, string>>;
+			readonly note?: string;
+			readonly date?: string;
+	  };
 
 /** Thrown for a malformed request. The message is shown to the user. */
 export class UriRequestError extends Error {
@@ -22,7 +31,10 @@ export class UriRequestError extends Error {
 	}
 }
 
-const ACTIONS = ['pick', 'create', 'open', 'schema'] as const;
+const ACTIONS = ['pick', 'create', 'open', 'schema', 'log'] as const;
+
+/** Parameters with a meaning of their own; `action` and `vault` are added by Obsidian. Everything else is a field. */
+const LOG_RESERVED_PARAMS: readonly string[] = ['op', 'type', 'text', 'note', 'date', 'action', 'vault'];
 
 function required(params: Readonly<Record<string, string>>, key: string, action: string): string {
 	const value = params[key]?.trim();
@@ -57,6 +69,21 @@ export function parseUriRequest(params: Readonly<Record<string, string>>): UriRe
 			};
 		case 'schema':
 			return { action, type: required(params, 'type', action) };
+		case 'log': {
+			const note = params['note']?.trim();
+			const date = params['date']?.trim();
+			const fields = Object.fromEntries(
+				Object.entries(params).filter(([key]) => !LOG_RESERVED_PARAMS.includes(key)),
+			);
+			return {
+				action,
+				type: required(params, 'type', action),
+				text: required(params, 'text', action),
+				fields,
+				...(note ? { note } : {}),
+				...(date ? { date } : {}),
+			};
+		}
 		default:
 			throw new UriRequestError(
 				`Unknown op "${action}". Expected one of: ${ACTIONS.join(', ')}`,
@@ -71,6 +98,13 @@ export interface UriTargets {
 	openEntity(typeId: string, name: string): Promise<unknown>;
 	/** Shows the type's schema (for example by opening the schema editor). */
 	showSchema(typeId: string): Promise<void>;
+	/** Adds a log line to the given note, or at the cursor of the active editor; resolves to the line. */
+	appendLogLine(
+		typeId: string,
+		text: string,
+		fields: Readonly<Record<string, string>>,
+		options: { readonly notePath?: string; readonly date?: string },
+	): Promise<string>;
 }
 
 export interface UriHandlerDeps {
@@ -113,11 +147,22 @@ export class UriHandler {
 				await this.deps.openFile(ref.path);
 				return;
 			}
+			case 'log': {
+				if (!(await this.mutationAllowed(request))) return;
+				await targets.appendLogLine(request.type, request.text, request.fields, {
+					...(request.note === undefined ? {} : { notePath: request.note }),
+					...(request.date === undefined ? {} : { date: request.date }),
+				});
+				this.deps.notifier.info(
+					`Schema manager: added a ${request.type} log line${request.note ? ` to ${request.note}` : ''}.`,
+				);
+				return;
+			}
 		}
 	}
 
 	/** Mutations need the setting enabled and, when configured, the user's confirmation. */
-	private async mutationAllowed(request: Extract<UriRequest, { action: 'create' }>): Promise<boolean> {
+	private async mutationAllowed(request: Extract<UriRequest, { action: 'create' | 'log' }>): Promise<boolean> {
 		const permissions = this.deps.permissions();
 		if (!permissions.allowMutations) {
 			this.deps.notifier.error(
@@ -127,9 +172,16 @@ export class UriHandler {
 		}
 		if (!permissions.confirmMutations) return true;
 		const accepted = await this.deps.confirm(
-			`A link wants to create "${request.name}" as a new ${request.type}${request.templatePath ? ` using template "${request.templatePath}"` : ''}. Allow it?`,
+			`${this.describe(request)} Allow it?`,
 		);
 		if (!accepted) this.deps.notifier.info('Schema manager: the request was declined.');
 		return accepted;
+	}
+
+	private describe(request: Extract<UriRequest, { action: 'create' | 'log' }>): string {
+		if (request.action === 'log') {
+			return `A link wants to add the ${request.type} log line "${request.text}"${request.note ? ` to ${request.note}` : ' to the open note'}.`;
+		}
+		return `A link wants to create "${request.name}" as a new ${request.type}${request.templatePath ? ` using template "${request.templatePath}"` : ''}.`;
 	}
 }

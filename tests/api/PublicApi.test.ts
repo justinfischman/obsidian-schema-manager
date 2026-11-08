@@ -3,6 +3,7 @@ import { PublicApi, ApiError } from '../../src/api/PublicApi';
 import { EntityRef } from '../../src/domain/EntityRef';
 import { EntityType } from '../../src/domain/EntityType';
 import { Schema } from '../../src/domain/Schema';
+import { FakeLineWriter, logLineDeps } from './LogApiFixture';
 
 const person = new EntityType({ id: 'person', name: 'Person', folder: 'People', schema: new Schema(1, []) });
 const ann = new EntityRef('person', 'People/Ann.md', 'Ann');
@@ -20,6 +21,7 @@ function makeApi(opened: string[] = []): PublicApi {
 		openFile: async (path) => {
 			opened.push(path);
 		},
+		logLines: logLineDeps(new FakeLineWriter()),
 	});
 }
 
@@ -54,6 +56,7 @@ describe('PublicApi', () => {
 			},
 			mentions: { resolve: async () => [] },
 			openFile: async () => undefined,
+			logLines: logLineDeps(new FakeLineWriter()),
 		});
 		await api.createEntity('person', 'Bob', ' T/p.md ');
 		await api.createEntity('person', 'Cy', '  ');
