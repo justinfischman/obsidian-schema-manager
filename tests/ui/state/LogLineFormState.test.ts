@@ -29,7 +29,7 @@ describe('LogLineFormState', () => {
 		const result = form.submit();
 		expect(result).toEqual({
 			ok: true,
-			line: '- [x] Lunch [logType:: expense] [date:: 2026-05-06] [cost:: 9] [paid:: false]',
+			line: '- [x] Lunch [logType:: expense] [date:: 2026-05-06] [cost:: 9]',
 		});
 	});
 

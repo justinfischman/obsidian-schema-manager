@@ -81,6 +81,7 @@ export class LogFieldCodec {
 
 	private encodeOne(value: FrontmatterValue, inList: boolean): FieldEncoding {
 		if (value === null) return { ok: true, text: null };
+		if (value === false) return { ok: true, text: null };
 		if (typeof value === 'boolean' || typeof value === 'number') return { ok: true, text: String(value) };
 		if (typeof value !== 'string') return { ok: false, reason: 'Nested lists cannot be written' };
 		const text = collapseNewlines(value).trim();

@@ -42,7 +42,9 @@ function check(type: LogType, description: string, values: LogValues): void {
 	for (const definition of type.schema.properties) {
 		const expected = new LogFieldCodec(definition, registry).coerce(values[definition.key]);
 		expect(expected.ok).toBe(true);
-		const want: FrontmatterValue = expected.ok ? expected.value : null;
+		// An unchecked checkbox is omitted from the line, so it reads back as absent.
+		const coerced: FrontmatterValue = expected.ok ? expected.value : null;
+		const want: FrontmatterValue = coerced === false ? null : coerced;
 		const got = validation.values[definition.key];
 		expect(got).toEqual(Array.isArray(want) ? want : want === '' ? null : want);
 	}

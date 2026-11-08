@@ -39,7 +39,7 @@ describe('LogLineFormatter expense', () => {
 	it('renders the paid checkbox as a field', () => {
 		const text = line(expenseType(), { ...EXAMPLE, values: { ...EXAMPLE.values, paid: true } });
 		expect(text).toBe(`${EXAMPLE_LINE} [paid:: true]`);
-		expect(line(expenseType(), { ...EXAMPLE, values: { cost: 1, paid: false } })).toContain('[paid:: false]');
+		expect(line(expenseType(), { ...EXAMPLE, values: { cost: 1, paid: false } })).not.toContain('[paid::');
 	});
 
 	it('uses a task prefix for task types and a bullet otherwise', () => {
