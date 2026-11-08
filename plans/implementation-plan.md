@@ -232,7 +232,7 @@ Pilot first: implement one operation (rename a property) end to end through plan
 
 ## Phase 8: Automation surface
 
-- [x] `api/UriHandler.ts`: `obsidian://schema-manager?action=...`; mutating actions gated by automation settings; errors become notices.
+- [x] `api/UriHandler.ts`: `obsidian://schema-manager?op=...`; mutating actions gated by automation settings; errors become notices.
 - [x] `api/PublicApi.ts`: `pickEntities`, `createEntity`, `openEntity`, `getSchema`.
 - Tests: URI parsing; permission checks with mutation disabled; confirmation path.
 

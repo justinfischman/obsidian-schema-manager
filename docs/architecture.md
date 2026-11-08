@@ -94,7 +94,7 @@ Both follow-ups are gated by settings read at event time and report problems thr
 
 ## URL and plugin.api
 
-`obsidian://schema-manager?action=pick|open|schema|create` is parsed by `parseUriRequest` (`src/api/UriHandler.ts:34-63`); only `create` changes notes and is gated by `allowUriMutations` and `confirmUriMutations`. `plugin.api` is the `PublicApi` instance set in `onload`. Parameters, results and gating: [automation](automation.md).
+`obsidian://schema-manager?op=pick|open|schema|create` is parsed by `parseUriRequest` (`src/api/UriHandler.ts:34-63`); only `create` changes notes and is gated by `allowUriMutations` and `confirmUriMutations`. `plugin.api` is the `PublicApi` instance set in `onload`. Parameters, results and gating: [automation](automation.md).
 
 ## Where to add things
 

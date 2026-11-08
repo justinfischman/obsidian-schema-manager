@@ -43,7 +43,7 @@ Automated tests use fakes; none of the items below has been tried in Obsidian ye
 - [ ] TextAreaModal (import paste box): accepts a large paste, Cancel changes nothing.
 
 ## URI handler ([automation](automation.md))
-- [ ] Mutations off (default): `obsidian://schema-manager?action=create&type=<id>&name=Test` shows the "turned off" notice and creates nothing.
+- [ ] Mutations off (default): `obsidian://schema-manager?op=create&type=<id>&name=Test` shows the "turned off" notice and creates nothing.
 - [ ] Mutations on, confirm on: the dialog appears; Decline creates nothing; Allow creates and opens the note.
 - [ ] Mutations on, confirm off: the note is created without a dialog.
 - [ ] Read-only actions (`pick`, `open`, `schema`) work with mutations off; missing parameters and unknown types show a notice.

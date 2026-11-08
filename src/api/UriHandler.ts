@@ -30,10 +30,13 @@ function required(params: Readonly<Record<string, string>>, key: string, action:
 	return value;
 }
 
-/** Turns raw URI parameters into a typed request. Throws `UriRequestError` when invalid. */
+/**
+ * Turns raw URI parameters into a typed request. Throws `UriRequestError` when invalid.
+ * The operation is read from `op`: Obsidian overwrites the `action` parameter with the handler name.
+ */
 export function parseUriRequest(params: Readonly<Record<string, string>>): UriRequest {
-	const action = params['action']?.trim();
-	if (!action) throw new UriRequestError('Missing "action" parameter');
+	const action = params['op']?.trim();
+	if (!action) throw new UriRequestError('Missing "op" parameter');
 	switch (action) {
 		case 'pick':
 			return { action, type: required(params, 'type', action), query: params['query'] ?? '' };
@@ -56,7 +59,7 @@ export function parseUriRequest(params: Readonly<Record<string, string>>): UriRe
 			return { action, type: required(params, 'type', action) };
 		default:
 			throw new UriRequestError(
-				`Unknown action "${action}". Expected one of: ${ACTIONS.join(', ')}`,
+				`Unknown op "${action}". Expected one of: ${ACTIONS.join(', ')}`,
 			);
 	}
 }

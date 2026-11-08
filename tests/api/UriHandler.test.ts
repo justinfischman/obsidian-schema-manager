@@ -32,36 +32,44 @@ class FakeTargets implements UriTargets {
 
 describe('parseUriRequest', () => {
 	it('parses each action', () => {
-		expect(parseUriRequest({ action: 'pick', type: 'person' })).toEqual({
+		expect(parseUriRequest({ op: 'pick', type: 'person' })).toEqual({
 			action: 'pick',
 			type: 'person',
 			query: '',
 		});
-		expect(parseUriRequest({ action: 'create', type: 'person', name: 'Ann' })).toEqual({
+		expect(parseUriRequest({ op: 'create', type: 'person', name: 'Ann' })).toEqual({
 			action: 'create',
 			type: 'person',
 			name: 'Ann',
 		});
-		expect(parseUriRequest({ action: 'open', type: 'person', name: 'Ann' }).action).toBe('open');
-		expect(parseUriRequest({ action: 'schema', type: 'person' }).action).toBe('schema');
+		expect(parseUriRequest({ op: 'open', type: 'person', name: 'Ann' }).action).toBe('open');
+		expect(parseUriRequest({ op: 'schema', type: 'person' }).action).toBe('schema');
 	});
 
 	it('parses an optional templatePath for create only', () => {
-		expect(parseUriRequest({ action: 'create', type: 'person', name: 'Ann', templatePath: ' T/p.md ' })).toEqual({
+		expect(parseUriRequest({ op: 'create', type: 'person', name: 'Ann', templatePath: ' T/p.md ' })).toEqual({
 			action: 'create', type: 'person', name: 'Ann', templatePath: 'T/p.md',
 		});
-		expect(parseUriRequest({ action: 'create', type: 'person', name: 'Ann', templatePath: ' ' })).toEqual({
+		expect(parseUriRequest({ op: 'create', type: 'person', name: 'Ann', templatePath: ' ' })).toEqual({
 			action: 'create', type: 'person', name: 'Ann',
 		});
-		expect(parseUriRequest({ action: 'open', type: 'person', name: 'Ann', templatePath: 'T/p.md' })).not.toHaveProperty('templatePath');
+		expect(parseUriRequest({ op: 'open', type: 'person', name: 'Ann', templatePath: 'T/p.md' })).not.toHaveProperty('templatePath');
+	});
+
+	it('reads the operation from op because Obsidian overwrites action with the handler name', () => {
+		expect(parseUriRequest({ action: 'schema-manager', op: 'schema', type: 'person' })).toEqual({
+			action: 'schema',
+			type: 'person',
+		});
+		expect(() => parseUriRequest({ action: 'schema-manager', type: 'person' })).toThrow(/Missing "op"/);
 	});
 
 	it('rejects a missing or unknown action and missing parameters', () => {
-		expect(() => parseUriRequest({})).toThrow(/Missing "action"/);
-		expect(() => parseUriRequest({ action: 'delete', type: 'x' })).toThrow(/Unknown action "delete"/);
-		expect(() => parseUriRequest({ action: 'create', type: 'person' })).toThrow(UriRequestError);
-		expect(() => parseUriRequest({ action: 'open', name: 'Ann' })).toThrow(/"type"/);
-		expect(() => parseUriRequest({ action: 'schema', type: '  ' })).toThrow(/"type"/);
+		expect(() => parseUriRequest({})).toThrow(/Missing "op"/);
+		expect(() => parseUriRequest({ op: 'delete', type: 'x' })).toThrow(/Unknown op "delete"/);
+		expect(() => parseUriRequest({ op: 'create', type: 'person' })).toThrow(UriRequestError);
+		expect(() => parseUriRequest({ op: 'open', name: 'Ann' })).toThrow(/"type"/);
+		expect(() => parseUriRequest({ op: 'schema', type: '  ' })).toThrow(/"type"/);
 	});
 });
 
@@ -97,7 +105,7 @@ describe('UriHandler', () => {
 
 	it('refuses create when mutations are disabled, without asking', async () => {
 		permissions = { allowMutations: false, confirmMutations: true };
-		await handler.handle({ action: 'create', type: 'person', name: 'Ann' });
+		await handler.handle({ op: 'create', type: 'person', name: 'Ann' });
 		expect(targets.created).toEqual([]);
 		expect(prompts).toEqual([]);
 		expect(notifier.errors).toHaveLength(1);
@@ -105,7 +113,7 @@ describe('UriHandler', () => {
 	});
 
 	it('creates and opens after the user accepts', async () => {
-		await handler.handle({ action: 'create', type: 'person', name: 'Ann' });
+		await handler.handle({ op: 'create', type: 'person', name: 'Ann' });
 		expect(prompts).toHaveLength(1);
 		expect(prompts[0]).toContain('Ann');
 		expect(targets.created).toEqual(['person:Ann']);
@@ -115,7 +123,7 @@ describe('UriHandler', () => {
 
 	it('does nothing but notify when the user declines', async () => {
 		answer = false;
-		await handler.handle({ action: 'create', type: 'person', name: 'Ann' });
+		await handler.handle({ op: 'create', type: 'person', name: 'Ann' });
 		expect(targets.created).toEqual([]);
 		expect(opened).toEqual([]);
 		expect(notifier.infos).toHaveLength(1);
@@ -123,23 +131,23 @@ describe('UriHandler', () => {
 	});
 
 	it('passes templatePath to create and names it in the prompt', async () => {
-		await handler.handle({ action: 'create', type: 'person', name: 'Ann', templatePath: 'T/p.md' });
+		await handler.handle({ op: 'create', type: 'person', name: 'Ann', templatePath: 'T/p.md' });
 		expect(targets.created).toEqual(['person:Ann:T/p.md']);
 		expect(prompts.join(' ')).toContain('T/p.md');
 	});
 
 	it('skips the prompt when confirmation is off', async () => {
 		permissions = { allowMutations: true, confirmMutations: false };
-		await handler.handle({ action: 'create', type: 'person', name: 'Ann' });
+		await handler.handle({ op: 'create', type: 'person', name: 'Ann' });
 		expect(prompts).toEqual([]);
 		expect(targets.created).toEqual(['person:Ann']);
 	});
 
 	it('reads permissions on each request', async () => {
 		permissions = { allowMutations: false, confirmMutations: false };
-		await handler.handle({ action: 'create', type: 'person', name: 'A' });
+		await handler.handle({ op: 'create', type: 'person', name: 'A' });
 		permissions = { allowMutations: true, confirmMutations: false };
-		await handler.handle({ action: 'create', type: 'person', name: 'B' });
+		await handler.handle({ op: 'create', type: 'person', name: 'B' });
 		expect(targets.created).toEqual(['person:B']);
 	});
 
@@ -148,16 +156,16 @@ describe('UriHandler', () => {
 		targets.createEntity = async () => {
 			throw new Error('Unknown entity type "x"');
 		};
-		await handler.handle({ action: 'create', type: 'x', name: 'A' });
-		await handler.handle({ action: 'bogus' });
-		expect(notifier.errors).toEqual(['Unknown entity type "x"', expect.stringContaining('Unknown action')]);
+		await handler.handle({ op: 'create', type: 'x', name: 'A' });
+		await handler.handle({ op: 'bogus' });
+		expect(notifier.errors).toEqual(['Unknown entity type "x"', expect.stringContaining('Unknown op')]);
 	});
 
 	it('runs read-only actions even when mutations are disabled', async () => {
 		permissions = { allowMutations: false, confirmMutations: true };
-		await handler.handle({ action: 'pick', type: 'person' });
-		await handler.handle({ action: 'open', type: 'person', name: 'Ann' });
-		await handler.handle({ action: 'schema', type: 'person' });
+		await handler.handle({ op: 'pick', type: 'person' });
+		await handler.handle({ op: 'open', type: 'person', name: 'Ann' });
+		await handler.handle({ op: 'schema', type: 'person' });
 		expect(opened).toEqual(['People/Ann.md']);
 		expect(targets.opened).toEqual(['person:Ann']);
 		expect(targets.schemas).toEqual(['person']);

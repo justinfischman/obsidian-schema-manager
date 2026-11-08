@@ -68,7 +68,7 @@ describe('composeApi', () => {
 	});
 
 	const create = (name: string): Promise<void> =>
-		composition.uri.handle({ action: 'create', type: 'person', name });
+		composition.uri.handle({ op: 'create', type: 'person', name });
 
 	it('rejects creation and writes nothing while mutations are disabled (the default)', async () => {
 		await create('Ann');
@@ -118,8 +118,8 @@ describe('composeApi', () => {
 	});
 
 	it('opens the schema editor for a known type and reports an unknown one', async () => {
-		await composition.uri.handle({ action: 'schema', type: 'person' });
-		await composition.uri.handle({ action: 'schema', type: 'ghost' });
+		await composition.uri.handle({ op: 'schema', type: 'person' });
+		await composition.uri.handle({ op: 'schema', type: 'ghost' });
 		expect(edited).toEqual(['person']);
 		expect(notifier.errors).toEqual(['Unknown entity type "ghost"']);
 	});

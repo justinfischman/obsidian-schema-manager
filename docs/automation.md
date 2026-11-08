@@ -4,9 +4,9 @@ Two surfaces let links and other plugins drive Schema Manager: an `obsidian://` 
 
 ## URI actions
 
-Form: `obsidian://schema-manager?action=<action>&type=<entity type id>&...`. Parameter values must be URL-encoded. Source: `src/api/UriHandler.ts`.
+Form: `obsidian://schema-manager?op=<action>&type=<entity type id>&...`. Parameter values must be URL-encoded. Source: `src/api/UriHandler.ts`. The operation goes in `op`, not `action`: Obsidian overwrites `action` with the handler name (`schema-manager`).
 
-| Action | Required parameters | Optional | What it does | Changes notes |
+| `op` | Required parameters | Optional | What it does | Changes notes |
 | --- | --- | --- | --- | --- |
 | `pick` | `type` | `query` | Shows the entity picker for the type, prefilled and filtered by `query`, and opens the chosen note. | No |
 | `open` | `type`, `name` | | Opens the entity whose name or alias matches exactly; a notice if none. | No |

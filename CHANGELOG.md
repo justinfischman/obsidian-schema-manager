@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Fixes: `obsidian://schema-manager` links now take the operation in `op` (for example `?op=create&type=book&name=Dune`). The old `action` parameter never reached the plugin because Obsidian overwrites it with the handler name, so every link failed with an unknown-action notice. Links using `action=` must change to `op=`. Not yet confirmed in a running Obsidian. See [automation](docs/automation.md).
+
 ## 0.2.0 - 2026-11-07
 
 - Fixes: generated bases now filter on the type's folder (`file.inFolder`), so the base's New button should create notes in that folder instead of the vault root (not yet checked in Obsidian; folders containing `{name}` get no folder filter). Existing bases pick this up on the next schema change or **Regenerate bases**. Adding a property to a type now writes it, empty, to existing notes when the property has no default; before, only properties with a default were added.
