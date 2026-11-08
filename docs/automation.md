@@ -38,6 +38,8 @@ Other plugins can reach it as `app.plugins.plugins['schema-manager'].api` once t
 | `listTypes()` | `readonly EntityType[]` | Every defined type. |
 | `resolveMentions(text, typeIds?)` | `Promise<Mention[]>` | Entities named in `text`; see Scripting. Rejects for an unknown type id. |
 
+Each `EntityType` has `folder` (the stored folder, relative to the **Entities folder** setting, and what schema export uses) and `vaultFolder` (the effective vault-relative folder where its notes live, `<Entities folder>/<folder>`; equal to `folder` when the setting is blank). Scripts that look for a type's notes should use `vaultFolder`. If the folder contains `{name}`, `vaultFolder` still contains the placeholder; `folderFor(name)` returns the folder for one entity.
+
 ## Scripting
 
 Scripts (QuickAdd, Templater, Shortcuts) need only the schema definitions. `resolveMentions` reads each type's own folder and matches entity names and aliases as whole words, case-insensitively, ignoring terms under three characters. The longest match wins and matches never overlap. Each `Mention` has `typeId`, `ref`, `matched` (text as written), `start` and `end`.

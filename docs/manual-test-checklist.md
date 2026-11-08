@@ -38,6 +38,9 @@ Automated tests use fakes; none of the items below has been tried in Obsidian ye
 - [ ] Schema edit with an invalid schema leaves notes and schema unchanged.
 
 ## Settings tab
+- [ ] Set **Entities folder** to `Notes`: **Create** an entity of a type with folder `People`; the note lands in `Notes/People/`, and the type's row shows `Notes/People`.
+- [ ] Notes that existed before changing **Entities folder** are not moved, and no template or base is rewritten until you regenerate or sync.
+- [ ] Entering `../x`, `/x` or `.schema-manager` in **Entities folder** shows a reason and is not saved; clearing it (blank) restores the unchanged vault-root behavior without a restart.
 - [ ] Every option persists across reload; an older `data.json` with `typeKey` migrates.
 - [ ] Reset to defaults restores options and leaves entity types alone.
 - [ ] Clipboard export: paste into a text editor and check it is valid JSON; import the same text on a clean vault; a damaged paste imports nothing.

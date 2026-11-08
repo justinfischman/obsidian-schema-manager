@@ -140,11 +140,9 @@ export class EntityRepository {
 		return type;
 	}
 
-	/** Folder to list: the type folder up to the first segment containing the placeholder. */
+	/** Folder to list: the vault folder up to the first segment containing the placeholder. */
 	private rootOf(type: EntityType): string {
-		const segments = normalize(type.folder).split('/');
-		const end = segments.findIndex((s) => s.includes(NAME_PLACEHOLDER));
-		const root = (end === -1 ? segments : segments.slice(0, end)).join('/');
+		const root = type.staticFolderPrefix();
 		if (root === '') {
 			throw new Error(`Entity type "${type.id}" has no fixed folder; refusing to scan the vault`);
 		}

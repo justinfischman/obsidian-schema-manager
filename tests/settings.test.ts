@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { CONFIG_FOLDER } from '../src/services/safePaths';
 import { DEFAULT_SETTINGS, inlineTriggerProblem, loadSettings, settingsVersion } from '../src/settings';
 
 describe('loadSettings', () => {
@@ -18,6 +19,7 @@ describe('loadSettings', () => {
 			allowUriMutations: true,
 			confirmUriMutations: false,
 			inlineTrigger: '!!',
+			entitiesRoot: 'Library/Notes',
 			typeCommandIds: ['book'],
 		};
 		expect(loadSettings(valid)).toEqual(valid);
@@ -44,6 +46,21 @@ describe('loadSettings', () => {
 		expect(result.migrationBatchSize).toBe(DEFAULT_SETTINGS.migrationBatchSize);
 		expect(result.inlineTrigger).toBe('!!');
 	});
+
+	it('normalises trailing slashes of the entities root', () => {
+		expect(loadSettings({ settingsVersion, entitiesRoot: 'Library//' }).entitiesRoot).toBe('Library');
+		expect(loadSettings({ settingsVersion, entitiesRoot: '' }).entitiesRoot).toBe('');
+	});
+
+	it.each(['../x', '/abs', 'a\\b', 'a/../b', '.schema-manager', `${CONFIG_FOLDER}/x`, `a/${CONFIG_FOLDER}`, 'a//b', 'C:/x', 'a/{name}', 5, null])(
+		'falls back to a blank entities root for %j',
+		(bad) => {
+			expect(loadSettings({ settingsVersion, entitiesRoot: bad, inlineTrigger: '!!' })).toMatchObject({
+				entitiesRoot: '',
+				inlineTrigger: '!!',
+			});
+		},
+	);
 
 	it('ignores a stored legacy linkStyle without error', () => {
 		const result = loadSettings({ settingsVersion, linkStyle: 'alias', migrationBatchSize: 7 });

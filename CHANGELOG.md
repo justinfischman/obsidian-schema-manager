@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Features: new **Entities folder** setting (`entitiesRoot`, default blank = vault root). Every entity type folder is resolved inside it: creation, listing, ownership, misplaced-note detection, base filters and default base paths, and mention resolution use the effective folder. Takes effect without a restart; existing notes are not moved and nothing is regenerated. Schema `folder` values stay relative, so export and import are unchanged. Scripts can read `EntityType.vaultFolder` from `listTypes()` and `getSchema()`.
 - Changes: the plugin keeps a minimal footprint in `.schema-manager/`. Note backups are removed (the **Back up notes before migrating** setting is gone and a stored `backupBeforeMigration` value is ignored), only the most recent migration's undo record is kept, and a leftover `.schema-manager/backups` folder is deleted the next time a migration completes. New **Clear migration history** button in settings. See [settings](docs/settings.md).
 - Changes: every inserted link is now `[[<vault path>|<name>]]` (for example `[[People/Ann Lee|Ann Lee]]`), so the right file is always targeted and same-named notes cannot collide. The **Inserted link style** setting is removed; a stored `linkStyle` value is ignored.
 - Features: scripting API with `listTypes()` and `resolveMentions(text, typeIds?)`, which finds the entities a text names by name or alias using only the schema definitions (no folder map or vocabulary file). See [automation](docs/automation.md).
