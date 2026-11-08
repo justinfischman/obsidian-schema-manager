@@ -125,13 +125,32 @@ describe('LogLineFormatter escaping', () => {
 	});
 
 	it('round trips hostile text in the description', () => {
-		for (const description of ['a [b] c', 'x [logType:: other] y', 'tag #x ok', 'a::b', 'end\\', '[ ] not a task', "Aaron's \u00e9"]) {
+		for (const description of ['a [b] c', 'tag #x ok', 'a::b', 'end\\', 'C:\\dir\\sub \\[x\\]', '[[A|B]] and ]', 'a [key: v]', "Aaron's \u00e9"]) {
 			const text = line(note, { description, values: {} });
 			const parsed = parser.parse(text);
 			expect(parsed.description).toBe(description);
 			expect(parsed.logTypeId).toBe('note');
 			expect(parsed.fields).toHaveLength(1);
 		}
+	});
+
+	it('writes the description verbatim, without escapes', () => {
+		expect(line(note, { description: 'C:\\dir [a]::b', values: {} })).toBe('- C:\\dir [a]::b [logType:: note]');
+	});
+
+	it.each([
+		['a field lookalike', 'x [logType:: other] y'],
+		['a field lookalike with a key', 'paid [k:: v] ok'],
+		['an escaped field lookalike', 'x \\[k:: v]'],
+		['a checkbox at the start of a bullet line', '[ ] not a task'],
+	])('rejects a description with %s on a non-task line', (_name, description) => {
+		expect(errors(note, { description, values: {} })).toEqual([expect.stringContaining('description:')]);
+	});
+
+	it('accepts a leading checkbox text on a task line', () => {
+		const task = expenseType();
+		const text = line(task, { description: '[ ] x', values: { cost: 1 } });
+		expect(parser.parse(text).description).toBe('[ ] x');
 	});
 
 	it('handles a very long description', () => {

@@ -48,7 +48,10 @@ interface FieldMatch {
 	readonly end: number;
 }
 
-/** Tolerant reader: keeps unknown inline fields, needs no known type, copes with nested `[[links]]`. */
+/**
+ * Tolerant reader: keeps unknown inline fields, needs no known type, copes with nested `[[links]]`.
+ * The description is verbatim (never unescaped); escapes apply only inside `[key:: value]`.
+ */
 export class LogLineParser {
 	parse(line: string): ParsedLogLine {
 		const { prefix, checked, rest } = splitPrefix(line);
@@ -59,10 +62,6 @@ export class LogLineParser {
 		let i = 0;
 		while (i < rest.length) {
 			const ch = rest.charAt(i);
-			if (ch === '\\') {
-				i += 2;
-				continue;
-			}
 			const match = ch === '[' ? readField(rest, i) : null;
 			if (match === null) {
 				i++;
@@ -79,7 +78,7 @@ export class LogLineParser {
 		if (fields.length === 0) description = tail;
 		else trailing.push(tail);
 		const tags = trailing.join(' ').split(/\s+/).filter((token) => TAG.test(token));
-		return new ParsedLogLine(prefix, checked, unescapeText(description).trim(), fields, tags);
+		return new ParsedLogLine(prefix, checked, description.trim(), fields, tags);
 	}
 }
 

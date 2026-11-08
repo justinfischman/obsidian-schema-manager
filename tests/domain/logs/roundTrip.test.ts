@@ -31,7 +31,7 @@ function randomText(next: () => number, max: number): string {
 function check(type: LogType, description: string, values: LogValues): void {
 	const result = new LogLineFormatter(registry).format(type, { description, values });
 	if (!result.ok) {
-		// Only an empty description is allowed to be unrepresentable for generated text.
+		// Only the description may be unrepresentable (empty, or looking like a field or checkbox).
 		expect(result.errors.map((e) => e.key)).toEqual(['description']);
 		return;
 	}

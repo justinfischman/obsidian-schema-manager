@@ -1,7 +1,7 @@
 /**
  * Field values of a log line and the escaping rules that keep them inside `[key:: value]`.
  *
- * Escape table (applied to the description, plain values and list items; unescape reverses it):
+ * Escape table (applied to plain values and list items; unescape reverses it; the description is never escaped):
  *   `\`            -> `\\`   backslash is the escape character
  *   `[`            -> `\[`   would open a nested field or link
  *   `]`            -> `\]`   would close the field early
