@@ -187,7 +187,6 @@ export class EntityTypeEditing {
 
 		const result = await migrationRunner.run(plan, {
 			batchSize: config.migrationBatchSize,
-			backup: config.backupBeforeMigration,
 			schemaBefore: this.context.schemaStore.snapshot(current),
 		});
 		if (result.failed.length === 0) return { proceed: true, recordId: result.recordId };

@@ -7,6 +7,8 @@ import type { HiddenFileStore } from '../../ports/HiddenFileStore';
 import { MIGRATION_FOLDER, UNDO_FORMAT_VERSION } from './types';
 import type { KeyState, MigrationFailure, UndoEntry, UndoRecord } from './types';
 
+/** Left behind by versions that backed up notes before migrating; removed whenever history is pruned. */
+const LEGACY_BACKUP_FOLDER = '.schema-manager/backups';
 const SAFE_ID = /^[A-Za-z0-9_-]+$/;
 
 /** Thrown when an existing undo file cannot be safely replaced. */
@@ -55,6 +57,37 @@ export class UndoLog {
 			}
 		}
 		await this.files.write(path, JSON.stringify(record, null, 2));
+		if (record.complete) await this.pruneOlderThan(record.id);
+	}
+
+	/** Deletes every undo record and any legacy backup folder. */
+	async clear(): Promise<void> {
+		for (const path of await this.files.list(MIGRATION_FOLDER)) {
+			if (path.endsWith('.json')) await this.files.remove(path);
+		}
+		await this.removeLegacyBackups();
+	}
+
+	/** Keeps only the newest record: ids are timestamps, so older ones sort before `keepId`. Best effort. */
+	private async pruneOlderThan(keepId: string): Promise<void> {
+		try {
+			for (const path of await this.files.list(MIGRATION_FOLDER)) {
+				const id = path.slice(MIGRATION_FOLDER.length + 1).replace(/\.json$/, '');
+				if (!path.endsWith('.json') || !SAFE_ID.test(id) || id >= keepId) continue;
+				await this.files.remove(path).catch(() => undefined);
+			}
+		} catch {
+			// Pruning must never fail a migration whose record is already saved.
+		}
+		await this.removeLegacyBackups();
+	}
+
+	private async removeLegacyBackups(): Promise<void> {
+		try {
+			await this.files.removeFolder(LEGACY_BACKUP_FOLDER);
+		} catch {
+			// Best effort: a leftover folder is harmless.
+		}
 	}
 
 	async load(id: string): Promise<UndoRecord> {

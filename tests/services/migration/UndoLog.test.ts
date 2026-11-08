@@ -38,6 +38,42 @@ describe('UndoLog', () => {
 		expect(await log.list()).toEqual([record]);
 	});
 
+	describe('retention', () => {
+		const at = (iso: string): UndoRecord => ({ ...recordWithEntries(), id: iso.replace(/[:.]/g, '-'), createdAt: iso });
+
+		it('deletes older records and keeps the newest when a record completes', async () => {
+			const [a, b, c] = [at('2026-01-01T00:00:00.000Z'), at('2026-01-02T00:00:00.000Z'), at('2026-01-03T00:00:00.000Z')];
+			await log.save(a);
+			await log.save(b);
+			await log.save(c);
+			expect((await log.list()).map((r) => r.id)).toEqual([c.id]);
+		});
+
+		it('does not prune while the record is incomplete', async () => {
+			const old = at('2026-01-01T00:00:00.000Z');
+			await log.save(old);
+			await log.save({ ...at('2026-01-02T00:00:00.000Z'), complete: false });
+			expect(await log.list()).toHaveLength(2);
+		});
+
+		it('removes a legacy backups folder when pruning, and ignores failures doing so', async () => {
+			await vault.hiddenStore.write('.schema-manager/backups/x/a.md', 'raw');
+			await log.save(at('2026-01-01T00:00:00.000Z'));
+			expect(await vault.hiddenStore.exists('.schema-manager/backups/x/a.md')).toBe(false);
+			vault.failOn('hiddenRemove');
+			await expect(log.save(at('2026-01-02T00:00:00.000Z'))).resolves.toBeUndefined();
+		});
+
+		it('clear deletes every record and the legacy folder', async () => {
+			await log.save({ ...at('2026-01-01T00:00:00.000Z'), complete: false });
+			await log.save({ ...at('2026-01-02T00:00:00.000Z'), complete: false });
+			await vault.hiddenStore.write('.schema-manager/backups/x/a.md', 'raw');
+			await log.clear();
+			expect(await log.list()).toEqual([]);
+			expect(await vault.hiddenStore.exists('.schema-manager/backups/x/a.md')).toBe(false);
+		});
+	});
+
 	it('rejects unsafe ids', async () => {
 		await expect(log.load('../evil')).rejects.toThrow('Invalid migration id');
 	});

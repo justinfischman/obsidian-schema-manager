@@ -4,7 +4,7 @@ import { BasesSection } from './BasesSection';
 import { EntityTypesSection, type EntityTypesSource } from './EntityTypesSection';
 import { GeneralSection } from './GeneralSection';
 import { KeyboardSection } from './KeyboardSection';
-import { SchemaChangesSection } from './SchemaChangesSection';
+import { SchemaChangesSection, type MigrationHistoryActions } from './SchemaChangesSection';
 import type { SchemaPortActions } from './SchemaPortFlow';
 import { SchemaPortSection } from './SchemaPortSection';
 import type { SettingsAccess } from './SettingsSection';
@@ -17,6 +17,7 @@ export interface SettingsSectionDeps {
 	readonly status: StatusSource;
 	readonly entityTypes: EntityTypesSource;
 	readonly schemaPort: SchemaPortActions;
+	readonly migrationHistory: MigrationHistoryActions;
 	readonly pluginVersion: string;
 	readonly confirm: (message: string) => Promise<boolean>;
 	/** Redraws the whole settings page. */
@@ -32,8 +33,8 @@ export function createSettingsSections(deps: SettingsSectionDeps): readonly Sett
 		{ title: 'Entity types', keywords: ['Add a create command', 'Edit'], section: new EntityTypesSection(deps.entityTypes, deps.settings) },
 		{
 			title: 'Schema changes',
-			keywords: ['Removed properties', 'Back up notes before migrating', 'Notes per migration batch'],
-			section: new SchemaChangesSection(deps.settings),
+			keywords: ['Removed properties', 'Notes per migration batch', 'Clear migration history'],
+			section: new SchemaChangesSection({ settings: deps.settings, history: deps.migrationHistory, confirm: deps.confirm }),
 		},
 		{
 			title: 'Templates',

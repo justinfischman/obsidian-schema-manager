@@ -9,8 +9,8 @@ Open **Settings → Community plugins → Schema Manager**. Settings are stored 
 | Entity types | list | | Edit an entity type, or add one. Each row has a toggle ("Add a create command") that adds a **Create <Type name>** command for that type. Stored as `typeCommandIds`, a list of type ids; default none. Unknown or duplicate ids are dropped on load. See [keyboard](keyboard.md). |
 | Keyboard entry | Inline trigger | `@@` | Text that starts inline creation, as in `@@book:Dune`. 2 to 4 characters, no whitespace, none of `[`, `]` or `:`. An invalid value is not saved (the tab shows why) and a stored invalid value falls back to `@@`. Stored as `inlineTrigger`. See [keyboard](keyboard.md). |
 | Schema changes | Removed properties | Ask each time | What happens to a removed property's values in notes: ask, keep, or delete. |
-| Schema changes | Back up notes before migrating | On | Copies each note to the plugin's hidden storage before it is changed. |
 | Schema changes | Notes per migration batch | 50 | Whole number above zero. Smaller batches use less memory. |
+| Schema changes | Clear migration history | | Deletes the undo record kept for the last migration (after confirming). Notes are not changed, but that migration can no longer be undone. Only the newest record is kept; saving a completed migration deletes older ones. |
 | Templates | Template engine | Use Templater when it is enabled | Also: always Templater, always the built-in engine. |
 | Templates | Update templates when a schema changes | On | Syncs templates after a schema change. |
 | Bases | Regenerate bases when a schema changes | On | Rewrites generated `.base` files after a schema change. |

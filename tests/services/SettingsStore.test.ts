@@ -12,8 +12,8 @@ describe('SettingsStore', () => {
 	it('persists a change and then exposes it', async () => {
 		const persist = vi.fn().mockResolvedValue(undefined);
 		const store = new SettingsStore(undefined, persist);
-		await store.update({ backupBeforeMigration: false });
-		expect(store.get().backupBeforeMigration).toBe(false);
+		await store.update({ migrationBatchSize: 7 });
+		expect(store.get().migrationBatchSize).toBe(7);
 		expect(persist).toHaveBeenCalledWith(store.get());
 	});
 

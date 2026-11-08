@@ -85,7 +85,7 @@ export function createFixture(types: readonly EntityType[] = [bookType()]): Comm
 	});
 	const opened: string[] = [];
 	const confirmations: string[] = [];
-	const state: CommandFixture['state'] = { active: undefined, answer: true, hasEditor: true, settings: { ...DEFAULT_SETTINGS, backupBeforeMigration: false } };
+	const state: CommandFixture['state'] = { active: undefined, answer: true, hasEditor: true, settings: { ...DEFAULT_SETTINGS } };
 	const script: DialogScript = {
 		pick: undefined,
 		pickOptions: [],

@@ -4,6 +4,8 @@ export interface HiddenFileStore {
 	read(path: string): Promise<string>;
 	write(path: string, content: string): Promise<void>;
 	remove(path: string): Promise<void>;
+	/** Removes a folder and everything in it. A missing folder is not an error. */
+	removeFolder(path: string): Promise<void>;
 	/** File paths directly inside `folder`. */
 	list(folder: string): Promise<string[]>;
 }

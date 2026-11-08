@@ -42,7 +42,7 @@ Dependencies point downward and inward. Checked against imports:
 | Entity types on disk | `SchemaStore` | one file per type under `.schema-manager/schemas` (`SchemaStore.ts:10`), via the hidden-file port |
 | Settings | `SettingsStore` | validated by `loadSettings`, saved before it becomes visible |
 | Generated-base hashes | `BaseHashStore` | `.schema-manager/bases.json` (`services/bases/BaseHashStore.ts:3`) |
-| Migration undo data and backups | `UndoLog`, `MigrationBackup` | written before notes are edited ([ADR 0004](decisions/0004-migration-safety.md)) |
+| Migration undo data (newest record only) | `UndoLog` | written before notes are edited ([ADR 0004](decisions/0004-migration-safety.md)) |
 | One schema edit at a time | `EditLock` | shared by the edit and manage commands |
 | Dialog form and picker state | `src/ui/state/*` | DOM-free classes (`FormState`, `PickerState`, `QuickCreateState`, `SchemaDraft`, `FolderField`, `OptionalPathField`); modals only render them |
 | Handlers | `EventBus` | typed; a throwing handler never stops others (`EventBus.ts`) |
