@@ -38,7 +38,7 @@ Dependencies point downward and inward. Checked against imports:
 
 | State | Owner | Notes |
 | --- | --- | --- |
-| Entity types in memory | `SchemaRegistry` | `set` emits `types-changed`, and `schema-changed` when the diff is non-empty; `load` emits `types-loaded` (`src/services/SchemaRegistry.ts`) |
+| Entity types in memory | `SchemaRegistry` | `set` emits `types-changed`, and `schema-changed` when the diff is non-empty; `load` emits `types-loaded`. The registry also holds the `entitiesRoot` setting: `setRoot` re-places every type with `EntityType.withRoot`, so each stored type carries `root` and exposes `vaultFolder` (`<root>/<folder>`), the one place the root is applied. `folderFor`, `owns`, `effectiveBasePath`, listing, base filters and the mention resolver all read it; the stored `folder` stays root-relative. `compose` calls `setRoot` at start and on every settings change (`src/services/SchemaRegistry.ts`, `src/domain/EntityType.ts`) |
 | Entity types on disk | `SchemaStore` | one file per type under `.schema-manager/schemas` (`SchemaStore.ts:10`), via the hidden-file port |
 | Settings | `SettingsStore` | validated by `loadSettings`, saved before it becomes visible |
 | Generated-base hashes | `BaseHashStore` | `.schema-manager/bases.json` (`services/bases/BaseHashStore.ts:3`) |

@@ -30,7 +30,7 @@ export function createSettingsSections(deps: SettingsSectionDeps): readonly Sett
 		{ title: 'Status', keywords: ['Entity types', 'Templater'], section: new StatusSection(deps.status) },
 		{ title: 'General', keywords: ['Version', 'Entity type key'], section: new GeneralSection(deps.pluginVersion) },
 		{ title: 'Keyboard entry', keywords: ['Inline trigger', 'Quick create'], section: new KeyboardSection(deps.settings) },
-		{ title: 'Entity types', keywords: ['Add a create command', 'Edit'], section: new EntityTypesSection(deps.entityTypes, deps.settings) },
+		{ title: 'Entity types', keywords: ['Entities folder', 'Add a create command', 'Edit'], section: new EntityTypesSection(deps.entityTypes, deps.settings) },
 		{
 			title: 'Schema changes',
 			keywords: ['Removed properties', 'Notes per migration batch', 'Clear migration history'],

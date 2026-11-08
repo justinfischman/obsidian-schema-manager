@@ -90,6 +90,8 @@ export function compose(
 	const events = new EventBus();
 	const propertyTypes = createDefaultPropertyTypes();
 	const schemas = new SchemaRegistry(events);
+	schemas.setRoot(settings().entitiesRoot);
+	watchSettings((next) => schemas.setRoot(next.entitiesRoot));
 	const schemaStore = new SchemaStore(gateway.hiddenStore, propertyTypes, notifier);
 	const repository = new EntityRepository(gateway.reader, gateway.writer, gateway.frontmatter, schemas, propertyTypes);
 
@@ -113,7 +115,7 @@ export function compose(
 		list: (typeId) => repository.list(typeId),
 		parser,
 		suggestions,
-		targets: () => schemas.list().map((type) => ({ id: type.id, name: type.name, folder: type.folder })),
+		targets: () => schemas.list().map((type) => ({ id: type.id, name: type.name, folder: type.vaultFolder })),
 		newId: () => `p${Date.now().toString(36)}${(counter++).toString(36)}`,
 		removedPolicy: () => settings().removedPropertyPolicy,
 	});
@@ -188,7 +190,7 @@ export function compose(
 			schemas.list().map((type) => ({
 				id: type.id,
 				name: type.name,
-				folder: type.folder,
+				folder: type.vaultFolder,
 				propertyCount: type.schema.properties.length,
 			})),
 		edit: async (id) => {

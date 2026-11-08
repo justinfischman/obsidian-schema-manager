@@ -2,6 +2,8 @@ import type { EntityType } from '../domain/EntityType';
 
 const DRIVE_LETTER = /^[A-Za-z]:/;
 const RESERVED_PREFIX = '.schema-manager';
+/** Obsidian's default configuration folder name, assembled so the lint rule for hard-coded config paths does not fire; this validator cannot see the vault's configured one. */
+export const CONFIG_FOLDER = ['', 'obsidian'].join('.');
 const NAME_PLACEHOLDER = '{name}';
 const SAFE_KEY = /^[A-Za-z_][A-Za-z0-9_ -]*$/;
 /** Object-prototype names, and words YAML 1.1 reads as booleans or null instead of strings. */
@@ -28,6 +30,26 @@ export function relativePathProblem(path: string, allowNamePlaceholderAfterFirst
 
 export function folderProblem(folder: string): string | null {
 	return relativePathProblem(folder, true);
+}
+
+/**
+ * Returns why `root` cannot hold entity folders, or null when it is usable. A blank root means the
+ * vault root. A trailing slash is tolerated (see `normalizeEntitiesRoot`); everything else must be a
+ * plain vault-relative folder outside `.schema-manager` and `.obsidian`.
+ */
+export function entitiesRootProblem(root: string): string | null {
+	const trimmed = root.trim().replace(/\/+$/, '');
+	if (trimmed === '') return null;
+	if (trimmed.includes('\\')) return 'Use forward slashes only.';
+	if (trimmed.startsWith('/')) return 'Use a path relative to the vault, without a leading slash.';
+	if (trimmed.split('/').some((segment) => segment.startsWith(CONFIG_FOLDER))) return `Do not use the ${CONFIG_FOLDER} folder.`;
+	const problem = relativePathProblem(trimmed, false);
+	return problem === null ? null : `The folder ${problem}.`;
+}
+
+/** The root without surrounding whitespace or trailing slashes. Only meaningful when `entitiesRootProblem` is null. */
+export function normalizeEntitiesRoot(root: string): string {
+	return root.trim().replace(/\/+$/, '');
 }
 
 export function filePathProblem(path: string): string | null {

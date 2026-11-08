@@ -5,12 +5,27 @@ import type { EventBus } from './EventBus';
 export class SchemaRegistry {
 	private readonly types = new Map<string, EntityType>();
 
+	private root = '';
+
 	constructor(private readonly events: EventBus) {}
+
+	/** The vault folder that contains every type folder; blank for the vault root. */
+	entitiesRoot(): string {
+		return this.root;
+	}
+
+	/** Places every type inside `root`. Emits "types-changed" when the root differs; no schema events. */
+	setRoot(root: string): void {
+		if (root === this.root) return;
+		this.root = root;
+		for (const [id, type] of this.types) this.types.set(id, type.withRoot(root));
+		this.events.emit('types-changed', { count: this.types.size });
+	}
 
 	/** Replaces the whole set, for example after loading from disk. Emits no schema events. */
 	load(types: readonly EntityType[]): void {
 		this.types.clear();
-		for (const type of types) this.types.set(type.id, type);
+		for (const type of types) this.types.set(type.id, type.withRoot(this.root));
 		this.events.emit('types-loaded', { count: this.types.size });
 	}
 
@@ -25,11 +40,12 @@ export class SchemaRegistry {
 	/** Adds or replaces a type. Returns nothing; subscribers learn of schema changes by event. */
 	set(type: EntityType): void {
 		const previous = this.types.get(type.id);
-		this.types.set(type.id, type);
+		const placed = type.withRoot(this.root);
+		this.types.set(type.id, placed);
 		this.events.emit('types-changed', { count: this.types.size });
 		if (!previous) return;
 		const diff = previous.schema.diff(type.schema);
-		if (!diff.isEmpty()) this.events.emit('schema-changed', { entityType: type, diff });
+		if (!diff.isEmpty()) this.events.emit('schema-changed', { entityType: placed, diff });
 	}
 
 	remove(id: string): boolean {

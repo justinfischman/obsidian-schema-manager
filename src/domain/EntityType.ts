@@ -10,6 +10,8 @@ export interface EntityTypeInit {
 	readonly schema: Schema;
 	readonly templatePath?: string;
 	readonly basePath?: string;
+	/** Vault-relative folder that contains every type folder. Blank means the vault root. */
+	readonly root?: string;
 }
 
 const NAME_PLACEHOLDER = '{name}';
@@ -24,6 +26,7 @@ export class EntityType {
 	readonly schema: Schema;
 	readonly templatePath?: string;
 	readonly basePath?: string;
+	readonly root: string;
 
 	constructor(init: EntityTypeInit) {
 		this.id = init.id;
@@ -33,19 +36,30 @@ export class EntityType {
 		this.schema = init.schema;
 		this.templatePath = init.templatePath;
 		this.basePath = init.basePath;
+		this.root = normalize(init.root ?? '');
 		Object.freeze(this);
 	}
 
 	/** The stored base path, else `<folder>/<name>.base` when that is a safe path; otherwise undefined. */
 	get effectiveBasePath(): string | undefined {
-		return this.basePath ?? derivedBasePath(this.folder, this.name);
+		return this.basePath ?? derivedBasePath(this.vaultFolder, this.name);
+	}
+
+	/** The folder inside the vault: the entities root joined with the stored (root-relative) folder. */
+	get vaultFolder(): string {
+		return joinFolder(this.root, this.folder);
+	}
+
+	/** The same type placed inside another entities root. */
+	withRoot(root: string): EntityType {
+		return new EntityType({ ...this, root });
 	}
 
 	/** Folder for a new entity. A `{name}` placeholder is replaced by the sanitised name. */
 	folderFor(name: string): string {
 		const clean = name.replace(ILLEGAL_PATH_CHARS, '-').trim();
 		if (clean === '') throw new Error('Entity name must not be empty');
-		return this.folder.split(NAME_PLACEHOLDER).join(clean);
+		return this.vaultFolder.split(NAME_PLACEHOLDER).join(clean);
 	}
 
 	/** True when the frontmatter names this type or the path lies inside its folder. */
@@ -55,9 +69,9 @@ export class EntityType {
 		return base !== '' && normalize(path).startsWith(`${base}/`);
 	}
 
-	/** Folder portion before the first segment containing the placeholder. */
-	private staticFolderPrefix(): string {
-		const segments = normalize(this.folder).split('/');
+	/** Vault folder portion before the first segment containing the placeholder. */
+	staticFolderPrefix(): string {
+		const segments = normalize(this.vaultFolder).split('/');
 		const end = segments.findIndex((s) => s.includes(NAME_PLACEHOLDER));
 		return (end === -1 ? segments : segments.slice(0, end)).join('/');
 	}
@@ -74,6 +88,11 @@ export function derivedBasePath(folder: string, name: string): string | undefine
 	const trimmed = normalize(folder);
 	const path = trimmed === '' ? file : `${trimmed}/${file}`;
 	return filePathProblem(path) === null ? path : undefined;
+}
+
+/** Joins two vault-relative folders, skipping blanks. */
+export function joinFolder(root: string, folder: string): string {
+	return [normalize(root), normalize(folder)].filter((part) => part !== '').join('/');
 }
 
 function normalize(path: string): string {

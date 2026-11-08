@@ -1,4 +1,5 @@
 import { Setting } from 'obsidian';
+import { entitiesRootProblem } from '../../services/safePaths';
 import type { SettingsAccess, SettingsSection } from './SettingsSection';
 
 export interface EntityTypeRow {
@@ -14,6 +15,9 @@ export interface EntityTypesSource {
 	/** Opens the schema editor for one type and resolves when the edit flow has ended. */
 	edit(id: string): Promise<void>;
 }
+
+export const ENTITIES_ROOT_HELP =
+	'Vault folder that contains every entity type folder. Leave blank to use the vault root. Changing it does not move existing notes or regenerate templates and bases.';
 
 export function describeRow(row: EntityTypeRow): string {
 	return `Folder ${row.folder}, ${row.propertyCount} ${row.propertyCount === 1 ? 'property' : 'properties'}. Use the toggle to add a Create command for this type.`;
@@ -33,8 +37,29 @@ export class EntityTypesSection implements SettingsSection {
 
 	render(container: HTMLElement): void {
 		new Setting(container).setName('Entity types').setHeading();
-		const list = container.createDiv();
+		let list: HTMLElement | undefined;
+		this.renderRoot(container, () => {
+			if (list) this.renderRows(list);
+		});
+		list = container.createDiv();
 		this.renderRows(list);
+	}
+
+	private renderRoot(container: HTMLElement, onSaved: () => void): void {
+		const setting = new Setting(container).setName('Entities folder').setDesc(ENTITIES_ROOT_HELP);
+		const reason = setting.descEl.createDiv({ cls: 'mod-warning' });
+		setting.addText((text) =>
+			text
+				.setPlaceholder('Vault root')
+				.setValue(this.settings.get().entitiesRoot)
+				.onChange(async (value) => {
+					const problem = entitiesRootProblem(value);
+					reason.setText(problem === null ? '' : `Not saved. ${problem}`);
+					if (problem !== null) return;
+					await this.settings.update({ entitiesRoot: value });
+					onSaved();
+				}),
+		);
 	}
 
 	private renderRows(list: HTMLElement): void {

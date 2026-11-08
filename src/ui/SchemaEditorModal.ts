@@ -1,5 +1,5 @@
 import { ButtonComponent, Modal, Setting, type App } from 'obsidian';
-import { EntityType, derivedBasePath } from '../domain/EntityType';
+import { EntityType, derivedBasePath, joinFolder } from '../domain/EntityType';
 import type { PropertyDefinition } from '../domain/PropertyDefinition';
 import type { PropertyTypeRegistry } from '../domain/properties/PropertyTypeRegistry';
 import type { SchemaEditorDialog } from './contracts';
@@ -82,7 +82,7 @@ export class SchemaEditorModal extends Modal implements SchemaEditorDialog {
 				if (problem !== undefined) contentEl.createDiv({ cls: 'schema-manager-field-error', text: problem });
 			}
 		}
-		this.renderFolder(contentEl, folder);
+		this.renderFolder(contentEl, folder, type.root);
 		this.renderBasePath(contentEl, type, folder, basePath);
 		this.renderPath(contentEl, 'Template path', 'The template used for new notes. Leave blank for none.', 'Templates/Book.md', templatePath);
 		for (const property of draft.properties()) this.renderProperty(contentEl, draft, property);
@@ -111,10 +111,10 @@ export class SchemaEditorModal extends Modal implements SchemaEditorDialog {
 		target?.focus();
 	}
 
-	private renderFolder(parent: HTMLElement, folder: FolderField): void {
+	private renderFolder(parent: HTMLElement, folder: FolderField, root: string): void {
 		new Setting(parent)
 			.setName('Folder')
-			.setDesc('Where new notes of this type are created. Existing notes are not moved.')
+			.setDesc(root === '' ? 'Where new notes of this type are created. Existing notes are not moved.' : `Where new notes of this type are created, inside ${root}. Existing notes are not moved.`)
 			.addText((text) => {
 				text.setValue(folder.value).onChange((v) => {
 					folder.set(v);
@@ -123,13 +123,13 @@ export class SchemaEditorModal extends Modal implements SchemaEditorDialog {
 				new FolderSuggest(this.app, text.inputEl, (path) => {
 					folder.set(path);
 					this.refreshBasePlaceholder();
-				});
+				}, () => root);
 			});
 	}
 
 	/** Blank means the default `<folder>/<name>.base`, shown as the placeholder and kept current as the folder changes. */
 	private renderBasePath(parent: HTMLElement, type: EntityType, folder: FolderField, field: OptionalPathField): void {
-		const placeholder = (): string => derivedBasePath(folder.value, type.name) ?? 'No default available';
+		const placeholder = (): string => derivedBasePath(joinFolder(type.root, folder.value), type.name) ?? 'No default available';
 		this.basePlaceholder = placeholder;
 		new Setting(parent)
 			.setName('Base path')
@@ -225,6 +225,7 @@ export class SchemaEditorModal extends Modal implements SchemaEditorDialog {
 			name: type.name,
 			icon: type.icon,
 			folder: folder.value,
+			root: type.root,
 			schema: draft.toSchema(),
 			templatePath: templatePath.value,
 			basePath: basePath.value,

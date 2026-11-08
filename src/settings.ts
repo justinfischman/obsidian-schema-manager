@@ -1,3 +1,5 @@
+import { entitiesRootProblem, normalizeEntitiesRoot } from './services/safePaths';
+
 export const settingsVersion = 3;
 
 export type RemovedPropertyPolicy = 'ask' | 'keep' | 'delete';
@@ -17,6 +19,8 @@ export interface SchemaManagerSettings {
 	readonly confirmUriMutations: boolean;
 	/** Text that starts inline entity creation, as in `@@book:Dune`. See `inlineTriggerProblem`. */
 	readonly inlineTrigger: string;
+	/** Vault folder that contains every entity type folder. Blank means the vault root. Notes are never moved when it changes. */
+	readonly entitiesRoot: string;
 	/** Ids of entity types that get their own "Create <Name>" command. */
 	readonly typeCommandIds: readonly string[];
 }
@@ -32,6 +36,7 @@ export const DEFAULT_SETTINGS: SchemaManagerSettings = {
 	allowUriMutations: false,
 	confirmUriMutations: true,
 	inlineTrigger: '@@',
+	entitiesRoot: '',
 	typeCommandIds: [],
 };
 
@@ -47,6 +52,10 @@ function trigger(value: unknown): string {
 	return typeof value === 'string' && inlineTriggerProblem(value) === null
 		? value
 		: DEFAULT_SETTINGS.inlineTrigger;
+}
+
+function root(value: unknown): string {
+	return typeof value === 'string' && entitiesRootProblem(value) === null ? normalizeEntitiesRoot(value) : '';
 }
 
 function typeIds(value: unknown): readonly string[] {
@@ -100,6 +109,7 @@ export function loadSettings(raw: unknown): SchemaManagerSettings {
 		allowUriMutations: flag(data.allowUriMutations, DEFAULT_SETTINGS.allowUriMutations),
 		confirmUriMutations: flag(data.confirmUriMutations, DEFAULT_SETTINGS.confirmUriMutations),
 		inlineTrigger: trigger(data.inlineTrigger),
+		entitiesRoot: root(data.entitiesRoot),
 		typeCommandIds: typeIds(data.typeCommandIds),
 		templateEngine: pick(data.templateEngine, ENGINES, DEFAULT_SETTINGS.templateEngine),
 		migrationBatchSize:

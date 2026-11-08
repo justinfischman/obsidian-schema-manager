@@ -134,6 +134,7 @@ export class EntityTypeEditing {
 			name: source.name,
 			icon: source.icon,
 			folder: source.folder,
+			root: source.root,
 			templatePath: source.templatePath,
 			basePath: source.basePath,
 			schema: new Schema(version, schema.properties),
