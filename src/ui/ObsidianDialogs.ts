@@ -1,4 +1,5 @@
 import type { App } from 'obsidian';
+import type { LogType } from '../domain/logs/LogType';
 import type { EntityRef } from '../domain/EntityRef';
 import type { EntityType } from '../domain/EntityType';
 import type { SchemaDiff } from '../domain/SchemaDiff';
@@ -10,6 +11,7 @@ import type {
 	EntityEditDialog,
 	EntityPickerDialog,
 	EntityPickerOptions,
+	LogLineDialog,
 	MigrationConfirmation,
 	MigrationPreviewDialog,
 	PromptDialog,
@@ -20,6 +22,7 @@ import type {
 import type { EntitySuggestions } from '../services/EntitySuggestions';
 import type { InlineEntityParser } from '../services/InlineEntityParser';
 import type { SchemaEditorTarget } from './SchemaEditorModal';
+import type { LogLineFormContext } from './state/LogLineFormState';
 import type { PickerResult } from './state/PickerState';
 
 export type RemovedPolicySetting = 'keep' | 'delete' | 'ask';
@@ -94,6 +97,16 @@ export class ObsidianDialogs {
 			const { QuickCreateModal } = await import('./QuickCreateModal');
 			const { parser, suggestions, targets, list } = this.deps;
 			return new QuickCreateModal(this.deps.app, { parser, suggestions, types: targets, list }).ask();
+		},
+	};
+
+	readonly logLine: LogLineDialog = {
+		compose: async (type: LogType, context: LogLineFormContext) => {
+			const [{ LogLineModal }, { createFieldRenderers }] = await Promise.all([
+				import('./LogLineModal'),
+				import('./fields/createFieldRenderers'),
+			]);
+			return new LogLineModal(this.deps.app, this.deps.propertyTypes, createFieldRenderers(this.deps.list)).compose(type, context);
 		},
 	};
 

@@ -4,6 +4,7 @@ import { QuickCreateEntityCommand } from './quickCreateEntity';
 import type { Command, CommandContext } from './CommandContext';
 import { EditEntityTypeCommand } from './editEntityType';
 import { InsertEntityLinkCommand } from './insertEntityLink';
+import { InsertLogLineCommand } from './insertLogLine';
 import { ManageEntityTypesCommand } from './manageEntityTypes';
 import { OpenBaseCommand } from './openBase';
 import { OpenEntityBaseCommand } from './openEntityBase';
@@ -30,6 +31,7 @@ export class CommandRegistry {
 		return [
 			new OpenEntityCommand(c),
 			new InsertEntityLinkCommand(c),
+			new InsertLogLineCommand(c),
 			new CreateEntityCommand(c, this.creator),
 			new QuickCreateEntityCommand(c, this.creator),
 			new EditEntityTypeCommand(c),

@@ -1,8 +1,10 @@
 import type { EntityRef } from '../domain/EntityRef';
 import type { EntityType } from '../domain/EntityType';
 import type { FrontmatterValue } from '../domain/PropertyDefinition';
+import type { LogType } from '../domain/logs/LogType';
 import type { SchemaDiff } from '../domain/SchemaDiff';
 import type { MigrationPlan } from '../services/migration/types';
+import type { LogLineFormContext } from './state/LogLineFormState';
 import type { PickerResult, PickerTypeOption } from './state/PickerState';
 
 export type { PickerResult, PickerTypeOption } from './state/PickerState';
@@ -84,4 +86,9 @@ export type QuickCreateResult =
 /** One input for `<type>:<name>` with live type and entity suggestions. Resolves undefined when cancelled. */
 export interface QuickCreateDialog {
 	ask(): Promise<QuickCreateResult | undefined>;
+}
+
+/** Form for one log line. Resolves the finished line, or undefined when cancelled. */
+export interface LogLineDialog {
+	compose(type: LogType, context: LogLineFormContext): Promise<string | undefined>;
 }

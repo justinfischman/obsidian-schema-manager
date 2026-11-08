@@ -28,6 +28,8 @@ import { EventBus, type Unsubscribe } from './services/EventBus';
 import type { SettingsPatch } from './services/SettingsStore';
 import { InlineEntityParser } from './services/InlineEntityParser';
 import { LinkInserter } from './services/LinkInserter';
+import { LogLineInserter } from './services/LogLineInserter';
+import { ObsidianEditorInserter } from './adapters/ObsidianEditorInserter';
 import type { LogTypeRegistry } from './services/LogTypeRegistry';
 import type { LogTypeStore } from './services/LogTypeStore';
 import { MigrationRunner } from './services/migration/MigrationRunner';
@@ -153,6 +155,13 @@ export function compose(
 				notifier,
 			);
 		},
+		logTypes: logs.logTypes,
+		logLineInserter: new LogLineInserter(
+			new ObsidianEditorInserter(() => app.workspace.activeEditor?.editor, gateway.reader, gateway.writer),
+			{ writeText: (text) => navigator.clipboard.writeText(text) },
+			notifier,
+		),
+		clock,
 		notifier,
 		settings,
 		confirm: async (message) =>
