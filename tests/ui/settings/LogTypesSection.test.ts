@@ -98,6 +98,10 @@ describe('LogTypesSection', () => {
 				calls.push(`edit ${id}`);
 				return Promise.resolve();
 			},
+			copyQuery: (id) => {
+				calls.push(`copy ${id}`);
+				return Promise.resolve();
+			},
 			remove: (id) => {
 				calls.push(`remove ${id}`);
 				data = data.filter((row) => row.id !== id);
@@ -127,6 +131,11 @@ describe('LogTypesSection', () => {
 	it('edits the chosen type', async () => {
 		await button('Expense', 'Edit')?.click?.();
 		expect(calls).toEqual(['edit expense']);
+	});
+
+	it('copies the queries of the chosen type', async () => {
+		await button('Expense', 'Copy query')?.click?.();
+		expect(calls).toEqual(['copy expense']);
 	});
 
 	it('deletes the chosen type and redraws the list', async () => {

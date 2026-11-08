@@ -14,6 +14,8 @@ export interface LogTypesSource {
 	create(): Promise<void>;
 	edit(id: string): Promise<void>;
 	remove(id: string): Promise<void>;
+	/** Copies the ready Dataview queries of the type to the clipboard. */
+	copyQuery(id: string): Promise<void>;
 }
 
 export function describeLogTypeRow(row: LogTypeRow): string {
@@ -59,6 +61,11 @@ export class LogTypesSection implements SettingsSection {
 					button.setButtonText('Edit').onClick(async () => {
 						await this.source.edit(row.id);
 						this.renderRows(list);
+					}),
+				)
+				.addButton((button) =>
+					button.setButtonText('Copy query').onClick(async () => {
+						await this.source.copyQuery(row.id);
 					}),
 				)
 				.addButton((button) =>

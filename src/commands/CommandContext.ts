@@ -1,6 +1,7 @@
 import type { PropertyTypeRegistry } from '../domain/properties/PropertyTypeRegistry';
 import type { FrontmatterEditor } from '../ports/FrontmatterEditor';
 import type { Clock } from '../ports/Clock';
+import type { FileReader } from '../ports/FileReader';
 import type { Notifier } from '../ports/Notifier';
 import type { SchemaManagerSettings } from '../settings';
 import type { LinkInserter } from '../services/LinkInserter';
@@ -47,6 +48,8 @@ export interface CommandContext {
 	readonly migrationRunner: MigrationRunner;
 	/** Read access to frontmatter (used to identify the active note's type). */
 	readonly frontmatter: FrontmatterEditor;
+	/** Read-only access to note text (used to scan for log lines). */
+	readonly reader: FileReader;
 	readonly schemaStore: Pick<SchemaStore, 'save' | 'validateForSave' | 'snapshot' | 'restore'>;
 	readonly dialogs: CommandDialogs;
 	/** Builds an inserter for the editor that is active right now (none: falls back to the clipboard). */

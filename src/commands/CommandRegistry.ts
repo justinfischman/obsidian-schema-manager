@@ -13,6 +13,7 @@ import { RegenerateBasesCommand } from './regenerateBases';
 import { SyncTemplatesCommand } from './syncTemplates';
 import { UndoLastMigrationCommand } from './undoLastMigration';
 import { ValidateEntitiesCommand } from './validateEntities';
+import { ValidateLogLinesCommand } from './validateLogLines';
 
 /** The part of an Obsidian plugin the registry needs; keeps this module free of `obsidian`. */
 export interface CommandHost {
@@ -41,6 +42,7 @@ export class CommandRegistry {
 			new OpenBaseCommand(c),
 			new OpenEntityBaseCommand(c),
 			new ValidateEntitiesCommand(c),
+				new ValidateLogLinesCommand(c),
 			new UndoLastMigrationCommand(c),
 		];
 	}

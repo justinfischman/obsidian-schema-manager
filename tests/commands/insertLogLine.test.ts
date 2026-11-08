@@ -7,11 +7,14 @@ import { createFixture } from './CommandFixture';
 const LINE = '- [ ] Lunch [logType:: expense] [cost:: 9]';
 
 describe('InsertLogLineCommand', () => {
-	it('is registered once with a stable id and no per-type commands', () => {
+	it('is registered once with stable ids and no per-type commands', () => {
 		const f = createFixture();
 		f.logTypes.set(expenseType());
 		const matches = new CommandRegistry(f.context).commands().filter((c) => c.id.includes('log'));
-		expect(matches.map((c) => [c.id, c.name])).toEqual([['insert-log-line', 'Insert log line']]);
+		expect(matches.map((c) => [c.id, c.name])).toEqual([
+			['insert-log-line', 'Insert log line'],
+			['validate-log-lines', 'Validate log lines'],
+		]);
 	});
 
 	it('says so when no log type exists', async () => {

@@ -30,6 +30,8 @@ import type { SettingsPatch } from './services/SettingsStore';
 import { InlineEntityParser } from './services/InlineEntityParser';
 import { LinkInserter } from './services/LinkInserter';
 import { LogLineInserter } from './services/LogLineInserter';
+import { LogQueryBuilder } from './services/LogQueryBuilder';
+import { LogQueryCopier } from './services/LogQueryCopier';
 import { ObsidianEditorInserter } from './adapters/ObsidianEditorInserter';
 import type { LogTypeRegistry } from './services/LogTypeRegistry';
 import type { LogTypeStore } from './services/LogTypeStore';
@@ -144,6 +146,7 @@ export function compose(
 		undoLog,
 		migrationRunner,
 		frontmatter: gateway.frontmatter,
+		reader: gateway.reader,
 		schemaStore,
 		dialogs,
 		createLinkInserter: () => {
@@ -230,7 +233,14 @@ export function compose(
 		confirm: context.confirm,
 		newId,
 	});
+	const queryCopier = new LogQueryCopier(
+		logs.logTypes,
+		new LogQueryBuilder(),
+		{ writeText: (text) => navigator.clipboard.writeText(text) },
+		notifier,
+	);
 	const logTypeSource: LogTypesSource = {
+		copyQuery: (id) => queryCopier.copy(id),
 		rows: () =>
 			logs.logTypes.list().map((type) => ({
 				id: type.id,

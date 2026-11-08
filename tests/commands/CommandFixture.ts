@@ -121,6 +121,7 @@ export function createFixture(types: readonly EntityType[] = [bookType()]): Comm
 		undoLog,
 		migrationRunner: runner,
 		frontmatter: vault.frontmatter,
+		reader: vault.reader,
 		notifier,
 		settings: () => state.settings,
 		confirm: async (message) => {
