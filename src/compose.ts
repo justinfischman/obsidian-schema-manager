@@ -1,6 +1,7 @@
 import type { PublicApi } from './api/PublicApi';
 import type { UriHandler } from './api/UriHandler';
 import { composeApi } from './composeApi';
+import { composeKeyboard, type KeyboardComposition } from './composeKeyboard';
 import { parseYaml, type App } from 'obsidian';
 import { BuiltinTemplateEngine } from './adapters/BuiltinTemplateEngine';
 import { FlagChangeSuppressor } from './adapters/FlagChangeSuppressor';
@@ -10,6 +11,7 @@ import { PluginDetector, TEMPLATER_ID } from './adapters/PluginDetector';
 import { SystemClock } from './adapters/SystemClock';
 import { TemplaterEngine } from './adapters/TemplaterEngine';
 import { EditLock } from './commands/EditLock';
+import { EntityCreator } from './commands/EntityCreator';
 import { EntityTypeEditing } from './commands/EntityTypeEditing';
 import { CommandRegistry } from './commands/CommandRegistry';
 import type { CommandContext } from './commands/CommandContext';
@@ -19,7 +21,10 @@ import type { TemplateEngine } from './ports/TemplateEngine';
 import type { SchemaManagerSettings } from './settings';
 import { BaseGenerator } from './services/BaseGenerator';
 import { EntityRepository } from './services/EntityRepository';
-import { EventBus } from './services/EventBus';
+import { EntitySuggestions } from './services/EntitySuggestions';
+import { EventBus, type Unsubscribe } from './services/EventBus';
+import type { SettingsPatch } from './services/SettingsStore';
+import { InlineEntityParser } from './services/InlineEntityParser';
 import { LinkInserter } from './services/LinkInserter';
 import { MigrationBackup } from './services/migration/MigrationBackup';
 import { MigrationRunner } from './services/migration/MigrationRunner';
@@ -47,6 +52,8 @@ export interface Composition {
 	readonly api: PublicApi;
 	/** Handles obsidian://schema-manager requests. */
 	readonly uri: UriHandler;
+	/** Inline and quick entity creation, and the per-type create commands. */
+	readonly keyboard: KeyboardComposition;
 	readonly confirm: (message: string) => Promise<boolean>;
 	/** Reads the schema files and fills the registry. */
 	readonly loadTypes: () => Promise<void>;
@@ -67,7 +74,12 @@ class ConfiguredTemplateEngine implements TemplateEngine {
 }
 
 /** Builds every service and adapter once. The only place that knows concrete classes. */
-export function compose(app: App, settings: () => SchemaManagerSettings): Composition {
+export function compose(
+	app: App,
+	settings: () => SchemaManagerSettings,
+	watchSettings: (listener: (settings: SchemaManagerSettings) => void) => Unsubscribe,
+	updateSettings: (patch: SettingsPatch) => Promise<void>,
+): Composition {
 	const gateway = new ObsidianVaultGateway(app, (text) => parseYaml(text));
 	const notifier = new ObsidianNotifier();
 	const clock = new SystemClock();
@@ -89,12 +101,16 @@ export function compose(app: App, settings: () => SchemaManagerSettings): Compos
 	const backup = new MigrationBackup(gateway.reader, gateway.hiddenStore);
 	const migrationRunner = new MigrationRunner(gateway.frontmatter, undoLog, suppressor, backup);
 
+	const parser = new InlineEntityParser(() => schemas.list());
+	const suggestions = new EntitySuggestions();
 	let counter = 0;
 	const dialogs = new ObsidianDialogs({
 		app,
 		propertyTypes,
 		find: (typeId, query) => repository.find(typeId, query),
 		list: (typeId) => repository.list(typeId),
+		parser,
+		suggestions,
 		targets: () => schemas.list().map((type) => ({ id: type.id, name: type.name, folder: type.folder })),
 		newId: () => `p${Date.now().toString(36)}${(counter++).toString(36)}`,
 		removedPolicy: () => settings().removedPropertyPolicy,
@@ -147,6 +163,9 @@ export function compose(app: App, settings: () => SchemaManagerSettings): Compos
 		activeFilePath: () => app.workspace.getActiveFile()?.path,
 	};
 
+	const creator = new EntityCreator(context);
+	const keyboard = composeKeyboard({ context, events, parser, suggestions, creator, watchSettings, updateSettings });
+
 	const automation = new SchemaChangeAutomation(events, templateSync, baseGenerator, notifier, () => ({
 		syncTemplatesOnChange: settings().syncTemplatesOnChange,
 		regenerateBasesOnChange: settings().regenerateBasesOnChange,
@@ -180,6 +199,7 @@ export function compose(app: App, settings: () => SchemaManagerSettings): Compos
 		picker: dialogs.picker,
 		repository,
 		schemas,
+		templates: templateSync,
 		settings,
 		notifier,
 		confirm: context.confirm,
@@ -190,7 +210,8 @@ export function compose(app: App, settings: () => SchemaManagerSettings): Compos
 	return {
 		api,
 		uri,
-		commands: new CommandRegistry(context),
+		commands: new CommandRegistry(context, creator),
+		keyboard,
 		automation,
 		entityTypes,
 		schemaPort,

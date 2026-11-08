@@ -1,4 +1,5 @@
 import { Modal, Setting, type App } from 'obsidian';
+import { ModalKeyboard } from './ModalKeyboard';
 import type { PromptDialog, PromptOptions } from './contracts';
 
 /** Single-use text prompt with Create and Cancel buttons; Enter confirms. */
@@ -43,6 +44,7 @@ export class PromptModal extends Modal implements PromptDialog {
 		new Setting(contentEl)
 			.addButton((b) => b.setButtonText('Create').setCta().onClick(() => this.submit()))
 			.addButton((b) => b.setButtonText('Cancel').onClick(() => this.close()));
+		new ModalKeyboard(contentEl).hint('Press Enter to confirm, Esc to cancel.');
 	}
 
 	private submit(): void {

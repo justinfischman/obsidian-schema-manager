@@ -1,6 +1,7 @@
 import { ButtonComponent, Modal, type App } from 'obsidian';
 import type { EntityRef } from '../domain/EntityRef';
 import type { EntityPickerDialog, EntityPickerOptions, PickerResult } from './contracts';
+import { ModalKeyboard } from './ModalKeyboard';
 import { PickerState, type PickerRow } from './state/PickerState';
 
 export interface EntityPickerDeps {
@@ -58,9 +59,16 @@ export class EntityPickerModal extends Modal implements EntityPickerDialog {
 			};
 			row.addEventListener('click', choose);
 			row.addEventListener('keydown', (e) => {
-				if (e.key === 'Enter') choose();
+				if (e.key === 'Enter' || e.key === ' ') {
+					e.preventDefault();
+					choose();
+				}
 			});
 		}
+		const keys = new ModalKeyboard(contentEl);
+		keys.navigateRows(list);
+		keys.hint('Use the arrow keys to move, Enter to choose, Esc to cancel.');
+		list.querySelector<HTMLElement>('.schema-manager-picker-row')?.focus();
 	}
 
 	private renderEntityStep(state: PickerState): void {
@@ -70,6 +78,13 @@ export class EntityPickerModal extends Modal implements EntityPickerDialog {
 		const search = contentEl.createEl('input', { type: 'text', placeholder: 'Search by name', cls: 'schema-manager-picker-search' });
 		search.value = state.query;
 		const list = contentEl.createDiv({ cls: 'schema-manager-picker-list' });
+		const keys = new ModalKeyboard(contentEl);
+		keys.navigateRows(list, search);
+		keys.hint(
+			this.multiple
+				? 'Keep typing to search. Arrow keys move, Enter or Space toggles, Ctrl+Enter or Cmd+Enter confirms, Esc cancels.'
+				: 'Keep typing to search. Arrow keys move, Enter chooses, Esc cancels.',
+		);
 		const footer = contentEl.createDiv({ cls: 'modal-button-container' });
 		const confirm = new ButtonComponent(footer).setButtonText('Confirm').setCta().onClick(() => this.finish(state));
 		if (state.canGoBack) {
@@ -93,6 +108,7 @@ export class EntityPickerModal extends Modal implements EntityPickerDialog {
 			const first = state.rows()[0];
 			if (first) this.activate(first, state, draw);
 		});
+		if (this.multiple) keys.onSubmit('mod', () => state.canConfirm() && this.finish(state));
 		draw();
 		search.focus();
 	}
@@ -107,7 +123,13 @@ export class EntityPickerModal extends Modal implements EntityPickerDialog {
 			el.createSpan({ text: row.ref.name });
 			if (row.recent) el.createSpan({ cls: 'schema-manager-picker-recent', text: 'Recent' });
 		}
+		el.tabIndex = 0;
 		el.addEventListener('click', () => this.activate(row, state, redraw));
+		el.addEventListener('keydown', (e) => {
+			if (e.key !== 'Enter' && !(e.key === ' ' && this.multiple)) return;
+			e.preventDefault();
+			this.activate(row, state, redraw);
+		});
 	}
 
 	private activate(row: PickerRow, state: PickerState, redraw: () => void): void {

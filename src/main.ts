@@ -1,6 +1,7 @@
 import { Notice, Plugin } from 'obsidian';
 import type { PublicApi } from './api/PublicApi';
 import { URI_ACTION } from './api/UriHandler';
+import { InlineEntitySuggest } from './editor/InlineEntitySuggest';
 import { compose } from './compose';
 import { SettingsStore } from './services/SettingsStore';
 import { createSettingsSections } from './ui/settings/createSettingsSections';
@@ -12,13 +13,20 @@ export default class SchemaManagerPlugin extends Plugin {
 
 	async onload(): Promise<void> {
 		const settings = new SettingsStore(await this.loadData(), (next) => this.saveData(next));
-		const composition = compose(this.app, () => settings.get());
+		const composition = compose(
+			this.app,
+			() => settings.get(),
+			(listener) => settings.subscribe(listener),
+			(patch) => settings.update(patch),
+		);
 		this.api = composition.api;
 		composition.commands.register(this);
 		this.registerObsidianProtocolHandler(URI_ACTION, (params) => {
 			void composition.uri.handle(params);
 		});
 		this.register(composition.automation.start());
+		this.register(composition.keyboard.startTypeCommands(this));
+		this.registerEditorSuggest(new InlineEntitySuggest(this.app, composition.keyboard.inline));
 		const tab: SettingsTab = new SettingsTab(this.app, this, () =>
 			createSettingsSections({
 				settings,

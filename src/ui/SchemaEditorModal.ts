@@ -3,6 +3,7 @@ import { EntityType } from '../domain/EntityType';
 import type { PropertyDefinition } from '../domain/PropertyDefinition';
 import type { PropertyTypeRegistry } from '../domain/properties/PropertyTypeRegistry';
 import type { SchemaEditorDialog } from './contracts';
+import { ModalKeyboard } from './ModalKeyboard';
 import { FolderSuggest } from './FolderSuggest';
 import { FolderField } from './state/FolderField';
 import { SchemaDraft } from './state/SchemaDraft';
@@ -19,6 +20,7 @@ export class SchemaEditorModal extends Modal implements SchemaEditorDialog {
 	private folder: FolderField | undefined;
 	private type: EntityType | undefined;
 	private showProblems = false;
+	private focusNewProperty = false;
 	private result: EntityType | undefined;
 	private settle: ((type: EntityType | undefined) => void) | undefined;
 
@@ -46,6 +48,10 @@ export class SchemaEditorModal extends Modal implements SchemaEditorDialog {
 	}
 
 	onOpen(): void {
+		const draft = this.draft;
+		const folder = this.folder;
+		const type = this.type;
+		if (draft && folder && type) new ModalKeyboard(this.contentEl).onSubmit('mod', () => this.save(draft, folder, type));
 		this.render();
 	}
 
@@ -73,10 +79,23 @@ export class SchemaEditorModal extends Modal implements SchemaEditorDialog {
 			const typeId = this.registry.list()[0]?.id;
 			if (typeId === undefined) return;
 			draft.add({ key: '', label: '', typeId });
+			this.focusNewProperty = true;
 			this.render();
 		});
 		new ButtonComponent(footer).setButtonText('Save').setCta().onClick(() => this.save(draft, folder, type));
 		new ButtonComponent(footer).setButtonText('Cancel').onClick(() => this.close());
+		new ModalKeyboard(contentEl).hint('Press Tab to move between fields, Ctrl+Enter or Cmd+Enter to save, Esc to cancel.');
+		this.placeFocus();
+	}
+
+	private placeFocus(): void {
+		const { contentEl } = this;
+		const boxes = Array.from(contentEl.querySelectorAll<HTMLElement>('.schema-manager-schema-property'));
+		const target = this.focusNewProperty
+			? boxes[boxes.length - 1]?.querySelector<HTMLElement>('input')
+			: contentEl.querySelector<HTMLElement>('input');
+		this.focusNewProperty = false;
+		target?.focus();
 	}
 
 	private renderFolder(parent: HTMLElement, folder: FolderField): void {

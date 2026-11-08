@@ -2,6 +2,7 @@ import { ButtonComponent, Modal, type App } from 'obsidian';
 import type { EntityType } from '../domain/EntityType';
 import type { FrontmatterValue } from '../domain/PropertyDefinition';
 import type { PropertyTypeRegistry } from '../domain/properties/PropertyTypeRegistry';
+import { ModalKeyboard } from './ModalKeyboard';
 import type { EntityEditDialog } from './contracts';
 import type { FieldRendererRegistry } from './fields/FieldRendererRegistry';
 import { FormState } from './state/FormState';
@@ -31,6 +32,8 @@ export class EntityEditModal extends Modal implements EntityEditDialog {
 	}
 
 	onOpen(): void {
+		const form = this.form;
+		if (form) new ModalKeyboard(this.contentEl).onSubmit('plain', () => this.submit(form));
 		this.render();
 	}
 
@@ -52,6 +55,8 @@ export class EntityEditModal extends Modal implements EntityEditDialog {
 		const footer = contentEl.createDiv({ cls: 'modal-button-container' });
 		new ButtonComponent(footer).setButtonText('Save').setCta().onClick(() => this.submit(form));
 		new ButtonComponent(footer).setButtonText('Cancel').onClick(() => this.close());
+		new ModalKeyboard(contentEl).hint('Press Enter in a field to save, Tab to move between fields, Esc to cancel.');
+		contentEl.querySelector<HTMLElement>('input, textarea, select')?.focus();
 	}
 
 	private submit(form: FormState): void {

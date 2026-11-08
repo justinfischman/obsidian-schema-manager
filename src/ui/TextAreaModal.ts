@@ -1,4 +1,5 @@
 import { Modal, Setting, type App } from 'obsidian';
+import { ModalKeyboard } from './ModalKeyboard';
 import type { TextAreaDialog, TextAreaOptions } from './contracts';
 
 /** Single-use multi-line text prompt with a submit and a Cancel button. */
@@ -37,16 +38,16 @@ export class TextAreaModal extends Modal implements TextAreaDialog {
 			window.setTimeout(() => area.inputEl.focus(), 0);
 		});
 		new Setting(contentEl)
-			.addButton((b) =>
-				b
-					.setButtonText(options.submitLabel ?? 'OK')
-					.setCta()
-					.onClick(() => {
-						this.result = this.value;
-						this.close();
-					}),
-			)
+			.addButton((b) => b.setButtonText(options.submitLabel ?? 'OK').setCta().onClick(() => this.submit()))
 			.addButton((b) => b.setButtonText('Cancel').onClick(() => this.close()));
+		const keys = new ModalKeyboard(contentEl);
+		keys.onSubmit('mod', () => this.submit());
+		keys.hint('Press Ctrl+Enter or Cmd+Enter to submit, Tab to reach the buttons, Esc to cancel.');
+	}
+
+	private submit(): void {
+		this.result = this.value;
+		this.close();
 	}
 
 	onClose(): void {

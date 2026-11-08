@@ -13,6 +13,11 @@ export class ChoiceModal extends SuggestModal<ChoiceItem> implements ChoiceDialo
 
 	choose(items: readonly ChoiceItem[], placeholder?: string): Promise<string | undefined> {
 		this.items = items;
+		this.setInstructions([
+			{ command: '↑↓', purpose: 'to navigate' },
+			{ command: '↵', purpose: 'to choose' },
+			{ command: 'esc', purpose: 'to cancel' },
+		]);
 		if (placeholder !== undefined) this.setPlaceholder(placeholder);
 		return new Promise((resolve) => {
 			this.settle = resolve;
