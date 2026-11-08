@@ -166,6 +166,18 @@ describe('composeApi', () => {
 			expect(notifier.errors[0]).toContain('does not exist');
 		});
 
+		it('rejects a non-note or hidden-folder path and writes nothing', async () => {
+			await settings.update({ allowUriMutations: true, confirmUriMutations: false });
+			const paths = ['.obsidian/plugins/x/data.json', '.schema-manager/log.md', 'Daily/../x.md', 'Daily/2026-01-01.json'];
+			for (const note of paths) {
+				writer.notes.set(note, []);
+				await log({ note });
+				expect(writer.notes.get(note)).toEqual([]);
+			}
+			expect(writer.notes.get('Daily/2026-01-01.md')).toEqual([]);
+			expect(notifier.errors).toHaveLength(paths.length);
+		});
+
 		it('reports an unknown field or type and writes nothing', async () => {
 			await settings.update({ allowUriMutations: true, confirmUriMutations: false });
 			await log({ bogus: '1' });

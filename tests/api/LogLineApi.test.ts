@@ -32,6 +32,18 @@ describe('LogLineApi', () => {
 		expect(api.format('expense', { ...input, date: '2026-02-03' }, DAILY)).not.toContain('[date::');
 	});
 
+	it.each(['Daily/2026-01-01.json', '.obsidian/2026-01-01.md', '.schema-manager/log.md', 'Daily/.hidden/a.md', '../x.md', 'Daily/../x.md', 'Daily/2026-01-01'])(
+		'rejects note path %s and writes nothing',
+		async (path) => {
+			const { api, writer } = setup();
+			writer.notes.set(path, []);
+			await expect(api.append('expense', input, path)).rejects.toBeInstanceOf(ApiError);
+			expect(writer.notes.get(path)).toEqual([]);
+			expect(writer.notes.get(DAILY)).toEqual([]);
+			expect(writer.inserted).toEqual([]);
+		},
+	);
+
 	it('appends to an existing note', async () => {
 		const { api, writer } = setup();
 		expect(await api.append('expense', input, DAILY)).toBe(LINE);

@@ -64,6 +64,7 @@ export class LogLineApi {
 	 * active editor. Returns the line. Throws when the note is missing or no editor is active.
 	 */
 	async append(typeId: string, input: ApiLogLineInput, notePath?: string): Promise<string> {
+		if (notePath !== undefined) LogLineApi.requireVisibleNotePath(notePath);
 		const line = this.format(typeId, input, notePath);
 		if (notePath !== undefined) {
 			await this.deps.writer.appendToNote(notePath, line);
@@ -83,6 +84,14 @@ export class LogLineApi {
 			values[key] = isList ? splitItems(raw) : raw;
 		}
 		return values;
+	}
+
+	/** Only Markdown notes outside hidden folders (`.obsidian/`, `.schema-manager/`) may be written; `..` is rejected, not resolved. */
+	private static requireVisibleNotePath(path: string): void {
+		if (!path.endsWith('.md')) throw new ApiError(`Cannot add the line: ${path} is not a Markdown note (.md)`);
+		if (path.split('/').some((segment) => segment.startsWith('.'))) {
+			throw new ApiError(`Cannot add the line: ${path} is in a hidden folder or uses a relative path segment`);
+		}
 	}
 
 	private requireType(typeId: string): LogType {
