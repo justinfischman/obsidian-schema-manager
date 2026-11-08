@@ -29,7 +29,22 @@ Schema-manager wants to create notes and sync frontmatter from templates. Templa
 - Behaviour with `enabledPlugins` when Templater is installed but loading asynchronously at startup (wait for `app.workspace.onLayoutReady`).
 - Context7 was not available in this session; all findings come from curl of raw GitHub source and docs.
 
-## Implementation notes (Phase 5)
-- `TemplaterEngine` runs our `{{token}}` pass first, then Templater's `parse_template`, so output matches the fallback when Templater is absent. The target file is the template itself, so `tp.file.title` names the template; creation should move to `create_new_note_from_template` if that matters.
-- `RunMode` is injectable and defaults to 0 (unverified).
-- One notice per engine: install link when Templater is not listed as enabled, "still loading" when listed without an instance.
+## Implementation as built (supersedes points 2, 3, 4 and 5 where they differ)
+- Only two Templater members are used: `create_running_config` and `parse_template`, each feature-detected as a function (`src/adapters/TemplaterEngine.ts:74-85`). `create_new_note_from_template` and the other methods in point 2 are not called, so point 3 was not followed: the plugin renders text and creates the note itself through `EntityRepository.create` (`src/commands/EntityCreator.ts`).
+- `TemplaterEngine` runs the built-in `{{token}}` pass first, then `parse_template`, so output matches the fallback when Templater is absent. The running config is built with the template file as both template and target, so `tp.file.title` names the template, not the new note (`TemplaterEngine.ts:33-34`).
+- `RunMode` is injectable and defaults to 0 (`TEMPLATER_RUN_MODE_CREATE_NEW`, `TemplaterEngine.ts:10`), unverified.
+- Detection (`src/adapters/PluginDetector.ts`) uses `app.plugins.enabledPlugins` and `app.plugins.plugins`, re-checked on every render, every access guarded. The setting `templateEngine` (`auto`/`templater`/`builtin`) is applied per render by `ConfiguredTemplateEngine` (`src/compose.ts`).
+- Fallback (point 5): when Templater is absent, still loading, lacks a member, the template file is missing, or `parse_template` throws, the built-in result is returned and one notice is shown per engine instance: install link when not listed as enabled, "still loading" when listed without an instance, plain "left unrendered" otherwise. A failing notifier never fails the command. Frontmatter is not inserted through `processFrontMatter`; the entity type key is added after creation only if the template lacks it (`EntityCreator.ts`).
+- Template sync (point 4) is a text edit, not a frontmatter API call: `TemplateSync` replaces only the block between `# schema-manager:start` and `# schema-manager:end` with `key: <JSON default>` lines, inserts the block if missing, and refuses (`damaged`/`refused`) on unclosed frontmatter, marker problems or a schema key declared outside the block (`src/services/TemplateSync.ts`). Static keys only; `<% %>` text elsewhere in the file is not touched.
+
+## Verification status
+Verified by code and tests (stubbed Templater, not the real plugin): present, absent, loading, broken and throwing paths, token pre-pass before Templater, once-per-session notice, late enablement (`tests/adapters/TemplaterEngine.test.ts:49-137`); block rewrite, idempotence, CRLF and BOM, damaged-marker refusal (`tests/services/TemplateSync.test.ts:80-234`).
+
+Still unverified in Obsidian. Do not mark this ADR accepted until the user has checked:
+- [ ] With Templater enabled, create an entity whose template has `<% tp.date.now("YYYY-MM-DD") %>` and a `<% %>` value in quoted YAML: the tags render. If they do not, try other `RunMode` values (the constructor takes one) and record which works in the installed Templater version.
+- [ ] `tp.file.title` in a template renders the template's name (known limitation); note whether that is acceptable.
+- [ ] Templater's own triggers (`trigger_on_file_creation_mode`, `folder_templates`) do not render the new note a second time.
+- [ ] Right after startup, with Templater enabled, creating an entity either renders or shows the "still loading" notice, never an error.
+- [ ] Templater disabled: the built-in engine is used and one notice appears.
+- [ ] Template sync on a real template with `<% %>` tags and comments keeps all non-block text byte for byte.
+- [ ] Version check: record the Templater version tested. The members used are internal and may change.

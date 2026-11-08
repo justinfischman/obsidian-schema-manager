@@ -54,6 +54,14 @@ Automated tests use fakes; none of the items below has been tried in Obsidian ye
 - [ ] Edit an entity type, type `Library/Books.base` in **Base path** and save: the file appears and **Open entity base** opens it; an unsafe path such as `../x` shows an inline message and blocks save; Tab reaches both path fields and Ctrl/Cmd+Enter saves.
 - [ ] Edit an entity type with a blank **Base path**: the placeholder shows `<folder>/<Type name>.base` and follows the folder field; saving creates that file, and **Open entity base** opens it.
 
+## Verify in Obsidian before release
+The full lists are in [ADR 0002](decisions/0002-base-format.md) and [ADR 0003](decisions/0003-templater-api.md); the ADRs stay drafts until these pass. The items above for RunMode, column ids, sort, comments and base edits are the others. Not listed above:
+- [ ] Templater's own creation triggers (`trigger_on_file_creation_mode`, `folder_templates`) do not render a created note twice.
+- [ ] Right after startup, creating an entity with Templater enabled renders or shows the "still loading" notice, never an error.
+- [ ] After editing a generated base in the UI and changing the schema, a `<name>.generated.base` file appears next to it.
+- [ ] A type key with a space or dot still filters correctly in the generated base (`note["my key"]`).
+- [ ] `tp.file.title` renders the template's name, not the new note's (known limitation); decide if that is acceptable.
+
 ## Mobile
 - [ ] The plugin loads on iOS or Android (`isDesktopOnly` is false); modals fit the screen; clipboard export and import work; the picker is usable by touch.
 
