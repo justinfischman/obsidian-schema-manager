@@ -19,11 +19,15 @@ Copy `main.js`, `manifest.json` and `styles.css` to `<Vault>/.obsidian/plugins/s
 2. Run **Create entity** to make a note of that type, or **Open entity** to find one.
 3. Edit the type later with **Edit entity type**. The plugin shows a preview before changing notes and asks to confirm destructive changes. **Undo last migration** restores both the notes and the schema.
 
+Keyboard: type `@@book:Dune` in a note for a popup that links or creates the entity, or run **Quick create entity**. **Open entity base** opens the base of a chosen type. See [keyboard](docs/keyboard.md).
+
 Other commands: **Insert entity link**, **Sync templates for all entity types**, **Regenerate bases for all entity types**, **Open base for this note's entity type**, **Validate all entities against their schemas**.
 
 ## Documentation
 
+- [Keyboard entry](docs/keyboard.md)
 - [Settings](docs/settings.md)
+- [Architecture](docs/architecture.md)
 - [Automation: URI actions and public API](docs/automation.md)
 - [Manual test checklist](docs/manual-test-checklist.md)
 - [Design decisions](docs/decisions/README.md) and the [changelog](CHANGELOG.md)

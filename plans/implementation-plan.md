@@ -23,10 +23,10 @@ Source of truth for scope: `project.devlang`. This file turns it into ordered wo
 | 3 | Core services | Done (committed) |
 | 4 | Migration, templates, bases and links | Done (committed) |
 | 5 | Obsidian adapters | Done (committed 4f95cdf, manual vault checks pending) |
-| 6 | UI and commands | Done (committed a7407e7, not yet tried in Obsidian; inline `@@type:Name` suggest, quick create and per-type commands added later, uncommitted; see docs/keyboard.md) |
-| 7 | Settings tab | Done (committed 3e39d37 and 3b97f02; Automation section uncommitted). Not tried in Obsidian. Not built: editable `entityTypeKey`, "open folder", file export |
-| 8 | Automation surface | Done and wired (core committed 3a8da8e; wiring, `allowUriMutations`/`confirmUriMutations` and the Automation section uncommitted). Not tried in Obsidian. The picker prefills the URI `query` parameter and `create` honors `templatePath` (both uncommitted). |
-| 9 | Testing and documentation | In progress (docs pages drafted; test gaps and `docs/architecture.md` open) |
+| 6 | UI and commands | Done (committed; includes inline `@@type:Name` suggest, quick create, per-type commands, template rendering on create, Open entity base; not yet tried in Obsidian; see docs/keyboard.md) |
+| 7 | Settings tab | Done (committed; now built on `getSettingDefinitions` with a `display()` fallback). Not tried in Obsidian. Not built: editable `entityTypeKey`, "open folder", file export |
+| 8 | Automation surface | Done, wired and committed. Not tried in Obsidian. |
+| 9 | Testing and documentation | In progress (docs written, ADRs 0002 and 0003 still drafts pending Obsidian checks; coverage gate not measured) |
 | 10 | Integration validation | Not started |
 
 ## Summary
@@ -250,11 +250,11 @@ Tests:
 Documentation:
 - [x] `README.md`: install, quick start.
 - [x] `CHANGELOG.md`: Keep a Changelog format, in step with `docs/decisions/`.
-- [ ] `docs/architecture.md`: layers and flows.
+- [x] `docs/architecture.md`: layers and flows.
 - [ ] `docs/decisions/NNNN-*.md`: one ADR per decision in the devlang, each matched by a changelog entry.
 - [x] `docs/settings.md`, `docs/automation.md`.
 - [x] `docs/manual-test-checklist.md`: Templater present and absent, mobile, large vault.
-- [ ] Update `AGENTS.md`: it still says esbuild is required.
+- [x] Update `AGENTS.md`: it names Vite already.
 
 ## Phase 10: Integration validation
 
@@ -296,3 +296,4 @@ Documentation:
 - 2026-11-06: ADR 0005 (schema edit flow) written, `AGENTS.md` esbuild line corrected to Vite, ADR index fixed (0004 and 0005); uncommitted. ADR claims about `validateForSave` and the `NON_MIGRATING` skip were not checked against the code.
 - 2026-11-06: Phase 8 wired, uncommitted: `src/composeApi.ts` builds `PublicApi` and `UriHandler` (permissions re-read from settings on each request), `main.ts` registers the `schema-manager` protocol handler and sets `plugin.api`, settings v2 adds `allowUriMutations` (default off) and `confirmUriMutations` (default on), `AutomationSection` added. 469 tests, tsc and build clean, lint one accepted warning. Not tried in Obsidian. Phase 9 started: wrote `docs/settings.md`, `docs/automation.md`, `docs/manual-test-checklist.md`, README and a CHANGELOG entry. ADR 0005 checked against `EntityTypeEditing.ts` and `SchemaStore.ts`: `validateForSave` and the `NON_MIGRATING` (reorder, defaultChange) skip are accurate; corrected step 1, because an empty diff with changed name or folder still saves.
 - 2026-11-06: Keyboard-first work (uncommitted, not tried in Obsidian): inline popup (`src/editor/`), `quick-create-entity`, opt-in `Create <Type>` commands (`TypeCommandSync`), shared `EntityCreator`, `ModalKeyboard` hints and Ctrl/Cmd+Enter, settings v3 (`inlineTrigger`, `typeCommandIds`). Docs: `docs/keyboard.md`, settings, manual checklist, CHANGELOG, ADR 0006. Known limits: inline Enter picks the first item, Create label uses straight quotes, no link if the text changed during create, default create ignores `templatePath` (`EntityRepository.ts:82-98`).
+- 2026-11-07: Settings tab adopts getSettingDefinitions (705179e); architecture doc and ADR 0002/0003 alignment (74d1b79); base folder filter and empty-property backfill fixes (7de8ebf, eb278fb). Release 0.1.0 kept, isDesktopOnly false until mobile is tried. Remaining: Obsidian checks in docs/manual-test-checklist.md, coverage gate.
