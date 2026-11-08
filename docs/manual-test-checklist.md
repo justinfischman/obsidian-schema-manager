@@ -2,6 +2,20 @@
 
 Automated tests use fakes; none of the items below has been tried in Obsidian yet. Use a copy of a vault. Build with `npm run build`, copy `main.js`, `manifest.json` and `styles.css` to `<Vault>/.obsidian/plugins/schema-manager/`, then reload and enable the plugin (minimum Obsidian 1.10.0).
 
+## Keyboard entry ([keyboard](keyboard.md))
+- [ ] In a note, type `@@book:Dune` (with a `book` type): the popup lists matching books and a last item Create "Dune"; the footer shows the "↵ select" and "esc dismiss" pairs.
+- [ ] Type `@@bo`: types are listed; Enter completes to `book:` and the popup continues with names.
+- [ ] Esc closes the popup and leaves the typed text; typing again filters again.
+- [ ] Enter on an existing entity inserts a link in the chosen link style; Enter on Create makes the note and inserts the link.
+- [ ] Known: Enter picks the first item, not Create (move down to it); text edited during create means no link is inserted.
+- [ ] `a@@book:x`, an unknown type and `@@book:x]]` show no popup.
+- [ ] Settings → Keyboard entry → Inline trigger: change to `;;` and `;;book:Dune` works at once; `@`, `a b` and `a:` are rejected with a message and not saved.
+- [ ] **Quick create entity**: type `book:Dune`, Enter creates and opens the note; a new name has Create highlighted; Esc cancels; an existing name opens it; Tab on a type completes `book:`.
+- [ ] Bind a hotkey to **Quick create entity** in Settings → Hotkeys and run it.
+- [ ] Settings → Entity types: turn a type's toggle on; **Create <Type name>** appears in the palette without a reload, asks only for a name, creates and opens the note. Turn it off: the command disappears. Reload: the state persists.
+- [ ] Modal keys: multi picker (Enter or Space toggles, Ctrl/Cmd+Enter confirms, Esc cancels); TextAreaModal (Ctrl/Cmd+Enter submits, Enter adds a line); SchemaEditorModal (Ctrl/Cmd+Enter saves, Tab order, Esc cancels); focus lands in the first field; nothing needs the mouse.
+- [ ] Known: a default-created note does not use the type's `templatePath` body.
+
 ## Templater
 - [ ] Templater enabled: create an entity from a template with `<% %>` tags; the tags render.
 - [ ] Templater disabled or not installed: create works with the built-in engine; one notice says dynamic tags were left unrendered.
