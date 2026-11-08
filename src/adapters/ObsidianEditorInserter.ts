@@ -4,6 +4,8 @@ import type { LineInserter } from '../ports/LineInserter';
 
 /** The part of Obsidian's `Editor` this adapter uses. */
 export interface ActiveEditor {
+	getCursor(which: 'to'): { readonly line: number; readonly ch: number };
+	setCursor(position: { readonly line: number; readonly ch: number }): void;
 	replaceSelection(text: string): void;
 }
 
@@ -18,6 +20,8 @@ export class ObsidianEditorInserter implements LineInserter {
 	insertAtCursor(text: string): boolean {
 		const editor = this.activeEditor();
 		if (editor === undefined) return false;
+		// Collapse any selection to its end first so the text is inserted after it and nothing is deleted.
+		editor.setCursor(editor.getCursor('to'));
 		editor.replaceSelection(text);
 		return true;
 	}

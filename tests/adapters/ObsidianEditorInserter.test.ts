@@ -2,17 +2,46 @@ import { describe, expect, it } from 'vitest';
 import { ObsidianEditorInserter, type ActiveEditor } from '../../src/adapters/ObsidianEditorInserter';
 import { InMemoryVault } from '../fakes/InMemoryVault';
 
+/** A one-line editor with a selection, mimicking Obsidian: replaceSelection replaces the selected range. */
+class FakeEditor implements ActiveEditor {
+	constructor(
+		public text: string,
+		private from: number,
+		private to: number,
+	) {}
+
+	getCursor(): { line: number; ch: number } {
+		return { line: 0, ch: this.to };
+	}
+
+	setCursor(position: { readonly line: number; readonly ch: number }): void {
+		this.from = position.ch;
+		this.to = position.ch;
+	}
+
+	replaceSelection(text: string): void {
+		this.text = this.text.slice(0, this.from) + text + this.text.slice(this.to);
+		this.from = this.to = this.from + text.length;
+	}
+}
+
 function setup(editor: ActiveEditor | undefined): { vault: InMemoryVault; inserter: ObsidianEditorInserter } {
 	const vault = new InMemoryVault();
 	return { vault, inserter: new ObsidianEditorInserter(() => editor, vault.reader, vault.writer) };
 }
 
 describe('ObsidianEditorInserter.insertAtCursor', () => {
-	it('replaces the selection with the text and reports success', () => {
-		const calls: string[] = [];
-		const { inserter } = setup({ replaceSelection: (text) => void calls.push(text) });
-		expect(inserter.insertAtCursor('- [ ] x')).toBe(true);
-		expect(calls).toEqual(['- [ ] x']);
+	it('inserts after the selection and keeps the selected text', () => {
+		const editor = new FakeEditor('hello world', 0, 5);
+		const { inserter } = setup(editor);
+		expect(inserter.insertAtCursor('!')).toBe(true);
+		expect(editor.text).toBe('hello! world');
+	});
+
+	it('inserts at the cursor when nothing is selected', () => {
+		const editor = new FakeEditor('ab', 1, 1);
+		expect(setup(editor).inserter.insertAtCursor('-')).toBe(true);
+		expect(editor.text).toBe('a-b');
 	});
 
 	it('returns false when no editor is active', () => {
