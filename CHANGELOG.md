@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.2.0 - 2026-11-07
+
 - Fixes: generated bases now filter on the type's folder (`file.inFolder`), so the base's New button should create notes in that folder instead of the vault root (not yet checked in Obsidian; folders containing `{name}` get no folder filter). Existing bases pick this up on the next schema change or **Regenerate bases**. Adding a property to a type now writes it, empty, to existing notes when the property has no default; before, only properties with a default were added.
 - Default base path: a type with no **Base path** now uses `<folder>/<Type name>.base` (vault root when it has no folder). The default is derived, not stored or exported; a stored path still wins, and the editor shows the default as the field's placeholder. **Open base**, **Open entity base**, **Regenerate bases**, save and schema-change regeneration all use it. Existing types get their base on the next schema change or **Regenerate bases**. See [settings](docs/settings.md).
 - The schema editor has optional **Base path** and **Template path** fields (blank means none), checked like the stored paths with the problem shown inline; saving a new or changed base path writes the base file right away without overwriting your edits, so **Open entity base** works after saving. A base file at a previous path is left in place. A newly set template path is not created or synced until the next schema change or **Sync templates**. See [settings](docs/settings.md).
