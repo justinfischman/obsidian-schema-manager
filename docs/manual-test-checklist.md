@@ -59,6 +59,7 @@ The full lists are in [ADR 0002](decisions/0002-base-format.md) and [ADR 0003](d
 - [ ] Templater's own creation triggers (`trigger_on_file_creation_mode`, `folder_templates`) do not render a created note twice.
 - [ ] Right after startup, creating an entity with Templater enabled renders or shows the "still loading" notice, never an error.
 - [ ] After editing a generated base in the UI and changing the schema, a `<name>.generated.base` file appears next to it.
+- [ ] Selecting **New** in a generated base creates the note in the type's folder and the new note appears in the base (the `file.inFolder` filter).
 - [ ] A type key with a space or dot still filters correctly in the generated base (`note["my key"]`).
 - [ ] `tp.file.title` renders the template's name, not the new note's (known limitation); decide if that is acceptable.
 
