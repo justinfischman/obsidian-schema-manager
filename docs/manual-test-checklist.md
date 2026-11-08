@@ -12,6 +12,7 @@ Automated tests use fakes; none of the items below has been tried in Obsidian ye
 - [ ] Settings → Keyboard entry → Inline trigger: change to `;;` and `;;book:Dune` works at once; `@`, `a b` and `a:` are rejected with a message and not saved.
 - [ ] **Quick create entity**: type `book:Dune`, Enter creates and opens the note; a new name has Create highlighted; Esc cancels; an existing name opens it; Tab on a type completes `book:`.
 - [ ] Bind a hotkey to **Quick create entity** in Settings → Hotkeys and run it.
+- [ ] **Open entity base**: pick a type and its base opens; Esc opens nothing; a type without a base path shows "<Type> has no base path".
 - [ ] Settings → Entity types: turn a type's toggle on; **Create <Type name>** appears in the palette without a reload, asks only for a name, creates and opens the note. Turn it off: the command disappears. Reload: the state persists.
 - [ ] Modal keys: multi picker (Enter or Space toggles, Ctrl/Cmd+Enter confirms, Esc cancels); TextAreaModal (Ctrl/Cmd+Enter submits, Enter adds a line); SchemaEditorModal (Ctrl/Cmd+Enter saves, Tab order, Esc cancels); focus lands in the first field; nothing needs the mouse.
 - [ ] A type with a `templatePath`: create a note with **Create entity** (and `@@type:Name`): the note has the template's content, the entered property values and the type key. Rename the template file: creating shows a message and makes no note.

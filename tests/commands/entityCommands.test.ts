@@ -81,9 +81,9 @@ describe('new entity type validation', () => {
 });
 
 describe('CommandRegistry', () => {
-	it('registers eleven commands with unique ids', () => {
+	it('registers twelve commands with unique ids', () => {
 		const added: { id: string }[] = [];
 		new CommandRegistry(createFixture().context).register({ addCommand: (c) => added.push(c) });
-		expect(new Set(added.map((c) => c.id)).size).toBe(11);
+		expect(new Set(added.map((c) => c.id)).size).toBe(12);
 	});
 });

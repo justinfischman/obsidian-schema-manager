@@ -6,6 +6,7 @@ import { EditEntityTypeCommand } from './editEntityType';
 import { InsertEntityLinkCommand } from './insertEntityLink';
 import { ManageEntityTypesCommand } from './manageEntityTypes';
 import { OpenBaseCommand } from './openBase';
+import { OpenEntityBaseCommand } from './openEntityBase';
 import { OpenEntityCommand } from './openEntity';
 import { RegenerateBasesCommand } from './regenerateBases';
 import { SyncTemplatesCommand } from './syncTemplates';
@@ -36,6 +37,7 @@ export class CommandRegistry {
 			new SyncTemplatesCommand(c),
 			new RegenerateBasesCommand(c),
 			new OpenBaseCommand(c),
+			new OpenEntityBaseCommand(c),
 			new ValidateEntitiesCommand(c),
 			new UndoLastMigrationCommand(c),
 		];

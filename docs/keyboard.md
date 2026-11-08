@@ -36,6 +36,10 @@ Run **Quick create entity** from the command palette. Type `book:Dune` in the on
 - Here the Create item is highlighted first when it is offered, so typing a new name and pressing Enter creates it.
 - Bind a hotkey in **Settings → Hotkeys** (search "Quick create entity"). The settings tab also shows this tip under **Keyboard entry**.
 
+## Open an entity type's base
+
+Run **Open entity base** (`open-entity-base`) to choose an entity type from a list and open its base file; Esc cancels. Bind a hotkey in **Settings → Hotkeys** (search "Open entity base"). **Open base for this note's entity type** is unchanged.
+
 ## Commands for one type
 
 The general **Create entity** command always exists. To get a **Create <Type name>** command for a type, turn on the toggle (tooltip "Add a create command") on its row in **Settings → Schema Manager → Entity types**. Such a command asks only for the name, then creates and opens the note. Each has its own id (`create-entity-<type id>`), so it can have its own hotkey. Turning the toggle off, deleting the type or unloading the plugin removes the command; renaming the type renames it. The list is saved as `typeCommandIds` ([settings](settings.md)).
