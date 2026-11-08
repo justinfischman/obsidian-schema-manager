@@ -35,7 +35,7 @@ export default class SchemaManagerPlugin extends Plugin {
 				schemaPort: composition.schemaPort,
 				pluginVersion: this.manifest.version,
 				confirm: composition.confirm,
-				refresh: () => tab.display(),
+				refresh: () => tab.refresh(),
 			}),
 		);
 		this.addSettingTab(tab);

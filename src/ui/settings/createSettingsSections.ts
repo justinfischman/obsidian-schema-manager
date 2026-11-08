@@ -8,7 +8,8 @@ import { LinksSection } from './LinksSection';
 import { SchemaChangesSection } from './SchemaChangesSection';
 import type { SchemaPortActions } from './SchemaPortFlow';
 import { SchemaPortSection } from './SchemaPortSection';
-import type { SettingsAccess, SettingsSection } from './SettingsSection';
+import type { SettingsAccess } from './SettingsSection';
+import type { SettingsSectionEntry } from './SettingsDefinitions';
 import { StatusSection, type StatusSource } from './StatusSection';
 import { TemplatesSection } from './TemplatesSection';
 
@@ -23,19 +24,35 @@ export interface SettingsSectionDeps {
 	readonly refresh: () => void;
 }
 
-/** The sections of the settings page, top to bottom. */
-export function createSettingsSections(deps: SettingsSectionDeps): readonly SettingsSection[] {
+/** The sections of the settings page, top to bottom, with their search text. */
+export function createSettingsSections(deps: SettingsSectionDeps): readonly SettingsSectionEntry[] {
 	return [
-		new StatusSection(deps.status),
-		new GeneralSection(deps.pluginVersion),
-		new KeyboardSection(deps.settings),
-		new EntityTypesSection(deps.entityTypes, deps.settings),
-		new SchemaChangesSection(deps.settings),
-		new TemplatesSection(deps.settings),
-		new BasesSection(deps.settings),
-		new LinksSection(deps.settings),
-		new SchemaPortSection(deps.schemaPort),
-		new AutomationSection(deps.settings),
-		new AdvancedSection({ settings: deps.settings, confirm: deps.confirm, refresh: deps.refresh }),
+		{ title: 'Status', keywords: ['Entity types', 'Templater'], section: new StatusSection(deps.status) },
+		{ title: 'General', keywords: ['Version', 'Entity type key'], section: new GeneralSection(deps.pluginVersion) },
+		{ title: 'Keyboard entry', keywords: ['Inline trigger', 'Quick create'], section: new KeyboardSection(deps.settings) },
+		{ title: 'Entity types', keywords: ['Add a create command', 'Edit'], section: new EntityTypesSection(deps.entityTypes, deps.settings) },
+		{
+			title: 'Schema changes',
+			keywords: ['Removed properties', 'Back up notes before migrating', 'Notes per migration batch'],
+			section: new SchemaChangesSection(deps.settings),
+		},
+		{
+			title: 'Templates',
+			keywords: ['Template engine', 'Update templates when a schema changes'],
+			section: new TemplatesSection(deps.settings),
+		},
+		{ title: 'Bases', keywords: ['Regenerate bases when a schema changes'], section: new BasesSection(deps.settings) },
+		{ title: 'Picker and links', keywords: ['Inserted link style'], section: new LinksSection(deps.settings) },
+		{ title: 'Import and export', keywords: ['Export entity types', 'Import entity types'], section: new SchemaPortSection(deps.schemaPort) },
+		{
+			title: 'Automation',
+			keywords: ['Allow link actions that change notes', 'Confirm before running'],
+			section: new AutomationSection(deps.settings),
+		},
+		{
+			title: 'Advanced',
+			keywords: ['Reset settings to defaults'],
+			section: new AdvancedSection({ settings: deps.settings, confirm: deps.confirm, refresh: deps.refresh }),
+		},
 	];
 }

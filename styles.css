@@ -97,3 +97,10 @@ If your plugin does not need CSS, delete this file.
 	min-width: 20em;
 	font-family: var(--font-monospace);
 }
+
+/* One searchable settings row hosts a whole section on Obsidian 1.13+. */
+.schema-manager-settings-section {
+	display: block;
+	padding: 0;
+	border: none;
+}
