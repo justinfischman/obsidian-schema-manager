@@ -4,7 +4,6 @@ import { BasesSection } from './BasesSection';
 import { EntityTypesSection, type EntityTypesSource } from './EntityTypesSection';
 import { GeneralSection } from './GeneralSection';
 import { KeyboardSection } from './KeyboardSection';
-import { LinksSection } from './LinksSection';
 import { SchemaChangesSection } from './SchemaChangesSection';
 import type { SchemaPortActions } from './SchemaPortFlow';
 import { SchemaPortSection } from './SchemaPortSection';
@@ -42,7 +41,6 @@ export function createSettingsSections(deps: SettingsSectionDeps): readonly Sett
 			section: new TemplatesSection(deps.settings),
 		},
 		{ title: 'Bases', keywords: ['Regenerate bases when a schema changes'], section: new BasesSection(deps.settings) },
-		{ title: 'Picker and links', keywords: ['Inserted link style'], section: new LinksSection(deps.settings) },
 		{ title: 'Import and export', keywords: ['Export entity types', 'Import entity types'], section: new SchemaPortSection(deps.schemaPort) },
 		{
 			title: 'Automation',

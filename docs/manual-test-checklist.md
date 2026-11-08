@@ -6,7 +6,7 @@ Automated tests use fakes; none of the items below has been tried in Obsidian ye
 - [ ] In a note, type `@@book:Dune` (with a `book` type): the popup lists matching books and a last item Create "Dune"; the footer shows the "↵ select" and "esc dismiss" pairs.
 - [ ] Type `@@bo`: types are listed; Enter completes to `book:` and the popup continues with names.
 - [ ] Esc closes the popup and leaves the typed text; typing again filters again.
-- [ ] Enter on an existing entity inserts a link in the chosen link style; Enter on Create makes the note and inserts the link.
+- [ ] Enter on an existing entity inserts a `[[path|name]]` link; Enter on Create makes the note and inserts the link.
 - [ ] Known: Enter picks the first item, not Create (move down to it); text edited during create means no link is inserted.
 - [ ] `a@@book:x`, an unknown type and `@@book:x]]` show no popup.
 - [ ] Settings → Keyboard entry → Inline trigger: change to `;;` and `;;book:Dune` works at once; `@`, `a b` and `a:` are rejected with a message and not saved.

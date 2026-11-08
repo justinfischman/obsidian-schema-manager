@@ -88,7 +88,7 @@ Both follow-ups are gated by settings read at event time and report problems thr
 
 ## Inline editor suggest
 
-`InlineEntitySuggest` (`src/editor/`) is a thin `EditorSuggest`: it asks `InlineSuggestEngine.locate` for a match on the text before the cursor, and `suggest` / `apply` for items and insertion. The engine (obsidian-free) reads the trigger and link style from settings on every use and creates entities through the shared `EntityCreator`. See [keyboard](keyboard.md) and [ADR 0006](decisions/0006-keyboard-entry.md).
+`InlineEntitySuggest` (`src/editor/`) is a thin `EditorSuggest`: it asks `InlineSuggestEngine.locate` for a match on the text before the cursor, and `suggest` / `apply` for items and insertion. The engine (obsidian-free) reads the trigger from settings on every use and creates entities through the shared `EntityCreator`. See [keyboard](keyboard.md) and [ADR 0006](decisions/0006-keyboard-entry.md).
 
 ## Settings
 

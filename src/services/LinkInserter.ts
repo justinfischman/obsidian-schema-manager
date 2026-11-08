@@ -1,6 +1,5 @@
 import type { EntityRef } from '../domain/EntityRef';
 import type { Notifier } from '../ports/Notifier';
-import type { LinkStyle } from '../settings';
 
 export type LinkSeparator = 'newline' | 'comma' | 'bullet-list';
 
@@ -13,37 +12,12 @@ export interface EditorTarget {
 	insertAtCursor(text: string): boolean;
 }
 
-/**
- * Neutralizes characters that would break a wikilink: brackets are removed;
- * `|`, `#`, `^` and line breaks become spaces; whitespace is collapsed.
- */
-function neutralize(text: string): string {
-	return text
-		.replace(/[[\]]/g, '')
-		.replace(/[|#^\r\n]/g, ' ')
-		.replace(/\s+/g, ' ')
-		.trim();
+export function formatLink(ref: EntityRef): string {
+	return ref.toWikiLink();
 }
 
-function stripMarkdownExtension(path: string): string {
-	return path.replace(/\.md$/i, '');
-}
-
-export function formatLink(ref: EntityRef, style: LinkStyle): string {
-	const name = neutralize(ref.name);
-	if (style === 'wikilink') {
-		return `[[${name}]]`;
-	}
-	const target = neutralize(stripMarkdownExtension(ref.path));
-	return style === 'alias' ? `[[${target}|${name}]]` : `[[${target}]]`;
-}
-
-export function formatLinks(
-	refs: readonly EntityRef[],
-	style: LinkStyle,
-	separator: LinkSeparator,
-): string {
-	const links = refs.map((ref) => formatLink(ref, style));
+export function formatLinks(refs: readonly EntityRef[], separator: LinkSeparator): string {
+	const links = refs.map((ref) => formatLink(ref));
 	switch (separator) {
 		case 'comma':
 			return links.join(', ');
@@ -61,15 +35,11 @@ export class LinkInserter {
 		private readonly notifier: Notifier,
 	) {}
 
-	async insert(
-		refs: readonly EntityRef[],
-		style: LinkStyle,
-		separator: LinkSeparator,
-	): Promise<void> {
+	async insert(refs: readonly EntityRef[], separator: LinkSeparator): Promise<void> {
 		if (refs.length === 0) {
 			return;
 		}
-		const text = formatLinks(refs, style, separator);
+		const text = formatLinks(refs, separator);
 		if (this.editor?.insertAtCursor(text) === true) {
 			return;
 		}

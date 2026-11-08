@@ -1,3 +1,5 @@
+import { neutralizeLinkText } from './linkText';
+
 /** Immutable reference to one entity note. */
 export class EntityRef {
 	readonly entityTypeId: string;
@@ -19,7 +21,9 @@ export class EntityRef {
 		);
 	}
 
-	toWikiLink(): string {
-		return `[[${this.name}]]`;
+	/** Always `[[<vault path without .md>|<label>]]`, so the exact file is targeted. */
+	toWikiLink(label: string = this.name): string {
+		const target = neutralizeLinkText(this.path.replace(/\.md$/i, ''));
+		return `[[${target}|${neutralizeLinkText(label)}]]`;
 	}
 }

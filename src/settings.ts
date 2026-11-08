@@ -2,7 +2,6 @@ export const settingsVersion = 3;
 
 export type RemovedPropertyPolicy = 'ask' | 'keep' | 'delete';
 export type TemplateEngine = 'auto' | 'templater' | 'builtin';
-export type LinkStyle = 'wikilink' | 'alias' | 'path';
 
 export interface SchemaManagerSettings {
 	readonly settingsVersion: number;
@@ -10,7 +9,6 @@ export interface SchemaManagerSettings {
 	readonly removedPropertyPolicy: RemovedPropertyPolicy;
 	readonly backupBeforeMigration: boolean;
 	readonly templateEngine: TemplateEngine;
-	readonly linkStyle: LinkStyle;
 	readonly migrationBatchSize: number;
 	readonly syncTemplatesOnChange: boolean;
 	readonly regenerateBasesOnChange: boolean;
@@ -30,7 +28,6 @@ export const DEFAULT_SETTINGS: SchemaManagerSettings = {
 	removedPropertyPolicy: 'ask',
 	backupBeforeMigration: true,
 	templateEngine: 'auto',
-	linkStyle: 'wikilink',
 	migrationBatchSize: 50,
 	syncTemplatesOnChange: true,
 	regenerateBasesOnChange: true,
@@ -62,7 +59,6 @@ function typeIds(value: unknown): readonly string[] {
 
 const POLICIES: readonly RemovedPropertyPolicy[] = ['ask', 'keep', 'delete'];
 const ENGINES: readonly TemplateEngine[] = ['auto', 'templater', 'builtin'];
-const LINK_STYLES: readonly LinkStyle[] = ['wikilink', 'alias', 'path'];
 
 function isRecord(value: unknown): value is Record<string, unknown> {
 	return typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -109,7 +105,6 @@ export function loadSettings(raw: unknown): SchemaManagerSettings {
 		inlineTrigger: trigger(data.inlineTrigger),
 		typeCommandIds: typeIds(data.typeCommandIds),
 		templateEngine: pick(data.templateEngine, ENGINES, DEFAULT_SETTINGS.templateEngine),
-		linkStyle: pick(data.linkStyle, LINK_STYLES, DEFAULT_SETTINGS.linkStyle),
 		migrationBatchSize:
 			typeof batch === 'number' && Number.isInteger(batch) && batch > 0
 				? batch

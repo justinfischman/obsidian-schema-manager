@@ -8,16 +8,16 @@ const ada = new EntityRef('person', 'People/Ada.md', 'Ada');
 
 describe('buildReferenceOptions', () => {
 	it('maps entities to wikilink options', () => {
-		expect(buildReferenceOptions([ada], null)).toEqual([{ value: '[[Ada]]', label: 'Ada' }]);
+		expect(buildReferenceOptions([ada], null)).toEqual([{ value: '[[People/Ada|Ada]]', label: 'Ada' }]);
 	});
 	it('keeps a current value that is not in the list', () => {
 		expect(buildReferenceOptions([ada], '[[Gone]]')).toEqual([
-			{ value: '[[Ada]]', label: 'Ada' },
+			{ value: '[[People/Ada|Ada]]', label: 'Ada' },
 			{ value: '[[Gone]]', label: '[[Gone]]' },
 		]);
 	});
 	it('does not duplicate a current value that is listed', () => {
-		expect(buildReferenceOptions([ada], '[[Ada]]')).toHaveLength(1);
+		expect(buildReferenceOptions([ada], '[[People/Ada|Ada]]')).toHaveLength(1);
 	});
 });
 

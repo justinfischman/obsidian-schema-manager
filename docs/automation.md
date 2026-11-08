@@ -49,10 +49,10 @@ const text = 'Lunch with annie in Paris';
 const mentions = await api.resolveMentions(text); // or resolveMentions(text, ['person'])
 let linked = text;
 for (const m of [...mentions].sort((a, b) => b.start - a.start)) {
-	const link = m.matched === m.ref.name ? `[[${m.ref.name}]]` : `[[${m.ref.name}|${m.matched}]]`;
+	const link = m.ref.toWikiLink(m.matched);
 	linked = linked.slice(0, m.start) + link + linked.slice(m.end);
 }
-// linked: 'Lunch with [[Ann Lee|annie]] in [[Paris]]'
+// linked: 'Lunch with [[People/Ann Lee|annie]] in [[Places/Paris|Paris]]'
 ```
 
 ## Security note

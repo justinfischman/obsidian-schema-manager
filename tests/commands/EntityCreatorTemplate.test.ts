@@ -106,7 +106,7 @@ describe('EntityCreator with a type template', () => {
 			types: () => [type],
 			getType: (id) => (id === type.id ? type : undefined),
 			listEntities: () => Promise.resolve([]),
-			settings: () => ({ inlineTrigger: '@@', linkStyle: 'wikilink' }),
+			settings: () => ({ inlineTrigger: '@@' }),
 			notifier: f.notifier,
 		});
 		const lines = ['@@book:Emma'];
@@ -121,6 +121,6 @@ describe('EntityCreator with a type template', () => {
 		if (match === undefined) throw new Error('no match');
 		await engine.apply({ kind: 'create', typeId: 'book', name: 'Emma', label: 'Create "Emma"' }, match, 0, editor);
 		expect(f.vault.bodyOf('Books/Emma.md')).toContain('TEMPLATE BODY');
-		expect(lines[0]).toBe('[[Emma]]');
+		expect(lines[0]).toBe('[[Books/Emma|Emma]]');
 	});
 });
