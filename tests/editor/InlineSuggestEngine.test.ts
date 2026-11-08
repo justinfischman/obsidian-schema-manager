@@ -11,7 +11,6 @@ import {
 } from '../../src/editor/InlineSuggestEngine';
 import { EntitySuggestions, type EntitySuggestion } from '../../src/services/EntitySuggestions';
 import { InlineEntityParser } from '../../src/services/InlineEntityParser';
-import type { LinkStyle } from '../../src/settings';
 import { RecordingNotifier } from '../fakes/RecordingNotifier';
 
 const book = new EntityType({ id: 'book', name: 'Book', folder: 'Books', schema: new Schema(1, []) });
@@ -35,13 +34,12 @@ class FakeEditor implements InlineEditorPort {
 
 interface Options {
 	trigger?: string;
-	linkStyle?: LinkStyle;
 	created?: CreatedEntity | undefined;
 	entities?: EntityRef[];
 }
 
 function setup(options: Options = {}) {
-	const settings = { inlineTrigger: options.trigger ?? '@@', linkStyle: options.linkStyle ?? 'wikilink' };
+	const settings = { inlineTrigger: options.trigger ?? '@@' };
 	const notifier = new RecordingNotifier();
 	const create = vi.fn((): Promise<CreatedEntity | undefined> => Promise.resolve(
 		'created' in options ? options.created : { ref: new EntityRef('book', 'Books/Emma.md', 'Emma'), valuesSaved: true },
@@ -108,23 +106,10 @@ describe('InlineSuggestEngine.replacementFor', () => {
 		expect(engine.replacementFor(typeItem, match)).toEqual({ from: 4, to: 6, text: 'book:' });
 	});
 
-	it('replaces the whole request with a link in each style', () => {
-		for (const [style, text] of [
-			['wikilink', '[[Dune]]'],
-			['alias', '[[Books/Dune|Dune]]'],
-			['path', '[[Books/Dune]]'],
-		] as const) {
-			const { engine } = setup({ linkStyle: style });
-			const match = located(engine, 'a @@book:Du');
-			expect(engine.replacementFor(openItem, match)).toEqual({ from: 2, to: 11, text });
-		}
-	});
-
-	it('uses the current link style at selection time', () => {
-		const { engine, settings } = setup();
-		const match = located(engine, '@@book:Du');
-		settings.linkStyle = 'path';
-		expect(engine.replacementFor(openItem, match)?.text).toBe('[[Books/Dune]]');
+	it('replaces the whole request with a [[path|name]] link', () => {
+		const { engine } = setup();
+		const match = located(engine, 'a @@book:Du');
+		expect(engine.replacementFor(openItem, match)).toEqual({ from: 2, to: 11, text: '[[Books/Dune|Dune]]' });
 	});
 
 	it('has no replacement for Create before the note exists', () => {
@@ -142,8 +127,8 @@ describe('InlineSuggestEngine.apply', () => {
 		const editor = new FakeEditor(['x', 'see @@book:Du and more']);
 		const match = located(engine, 'see @@book:Du');
 		await engine.apply({ kind: 'open', ref: dune, label: 'Dune' }, match, 1, editor);
-		expect(editor.lines[1]).toBe('see [[Dune]] and more');
-		expect(editor.cursor).toEqual({ line: 1, ch: 12 });
+		expect(editor.lines[1]).toBe('see [[Books/Dune|Dune]] and more');
+		expect(editor.cursor).toEqual({ line: 1, ch: 23 });
 		expect(creator).not.toHaveBeenCalled();
 	});
 
@@ -157,7 +142,7 @@ describe('InlineSuggestEngine.apply', () => {
 	});
 
 	it('creates the note through the create path, then links it', async () => {
-		const { engine, create: creator } = setup({ linkStyle: 'alias' });
+		const { engine, create: creator } = setup();
 		const editor = new FakeEditor(['@@book:Emma']);
 		await engine.apply(create, located(engine, '@@book:Emma'), 0, editor);
 		expect(creator).toHaveBeenCalledWith(book, 'Emma');

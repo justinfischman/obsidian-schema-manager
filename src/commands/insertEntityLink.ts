@@ -8,7 +8,7 @@ export class InsertEntityLinkCommand implements Command {
 	constructor(private readonly context: CommandContext) {}
 
 	async run(): Promise<void> {
-		const { schemas, dialogs, createLinkInserter, settings, notifier } = this.context;
+		const { schemas, dialogs, createLinkInserter, notifier } = this.context;
 		const types = schemas.list().map((t) => ({ id: t.id, name: t.name }));
 		if (types.length === 0) {
 			notifier.info('No entity types defined');
@@ -16,6 +16,6 @@ export class InsertEntityLinkCommand implements Command {
 		}
 		const result = await dialogs.picker.pick({ types, multiple: true, allowCreate: false, title: 'Insert entity link' });
 		if (result?.kind !== 'selection' || result.refs.length === 0) return;
-		await createLinkInserter().insert(result.refs, settings().linkStyle, 'comma');
+		await createLinkInserter().insert(result.refs, 'comma');
 	}
 }

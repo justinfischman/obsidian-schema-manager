@@ -20,7 +20,7 @@ In any note, type the trigger, an entity type, a colon and a name: `@@book:Dune`
 
 Create is left out when the name is empty or an entity with exactly that name exists.
 
-Choosing an existing entity replaces the typed text with a link in your **Inserted link style**. Choosing Create makes the note through the shared create path (`EntityCreator`, also used by quick create and the per-type commands), then inserts the link.
+Choosing an existing entity replaces the typed text with a `[[path|name]]` link. Choosing Create makes the note through the shared create path (`EntityCreator`, also used by quick create and the per-type commands), then inserts the link.
 
 ### Popup keys
 

@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Changes: every inserted link is now `[[<vault path>|<name>]]` (for example `[[People/Ann Lee|Ann Lee]]`), so the right file is always targeted and same-named notes cannot collide. The **Inserted link style** setting is removed; a stored `linkStyle` value is ignored.
 - Features: scripting API with `listTypes()` and `resolveMentions(text, typeIds?)`, which finds the entities a text names by name or alias using only the schema definitions (no folder map or vocabulary file). See [automation](docs/automation.md).
 - Fixes: `obsidian://schema-manager` links now take the operation in `op` (for example `?op=create&type=book&name=Dune`). The old `action` parameter never reached the plugin because Obsidian overwrites it with the handler name, so every link failed with an unknown-action notice. Links using `action=` must change to `op=`. Not yet confirmed in a running Obsidian. See [automation](docs/automation.md).
 

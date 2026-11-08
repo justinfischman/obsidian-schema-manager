@@ -27,7 +27,7 @@ export interface InlineSuggestDeps {
 	readonly types: () => readonly EntityType[];
 	readonly getType: (id: string) => EntityType | undefined;
 	readonly listEntities: (typeId: string) => Promise<readonly EntityRef[]>;
-	readonly settings: () => Pick<SchemaManagerSettings, 'inlineTrigger' | 'linkStyle'>;
+	readonly settings: () => Pick<SchemaManagerSettings, 'inlineTrigger'>;
 	readonly notifier: Notifier;
 }
 
@@ -75,7 +75,7 @@ export class InlineSuggestEngine {
 			case 'type':
 				return { from: start + match.trigger.length, to: end, text: item.completion };
 			case 'open':
-				return { from: start, to: end, text: formatLink(item.ref, this.deps.settings().linkStyle) };
+				return { from: start, to: end, text: formatLink(item.ref) };
 			case 'create':
 				return undefined;
 		}
@@ -128,6 +128,6 @@ export class InlineSuggestEngine {
 		const created = await this.deps.creator.create(type, item.name);
 		if (created === undefined) return undefined;
 		const { start, end } = match.parse;
-		return { from: start, to: end, text: formatLink(created.ref, this.deps.settings().linkStyle) };
+		return { from: start, to: end, text: formatLink(created.ref) };
 	}
 }

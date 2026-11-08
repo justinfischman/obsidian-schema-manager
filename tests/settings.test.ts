@@ -13,7 +13,6 @@ describe('loadSettings', () => {
 			removedPropertyPolicy: 'delete',
 			backupBeforeMigration: false,
 			templateEngine: 'builtin',
-			linkStyle: 'path',
 			migrationBatchSize: 10,
 			syncTemplatesOnChange: false,
 			regenerateBasesOnChange: false,
@@ -32,21 +31,26 @@ describe('loadSettings', () => {
 			removedPropertyPolicy: 'nuke',
 			backupBeforeMigration: 'yes',
 			templateEngine: 3,
-			linkStyle: 'html',
 			migrationBatchSize: -2,
 			syncTemplatesOnChange: 'no',
 			regenerateBasesOnChange: 0,
 			allowUriMutations: 'yes',
 			confirmUriMutations: 1,
-			linkStyleExtra: 1,
+			extraField: 1,
 		});
 		expect(result).toEqual(DEFAULT_SETTINGS);
 	});
 
 	it('rejects non-integer batch sizes but keeps other valid fields', () => {
-		const result = loadSettings({ settingsVersion, migrationBatchSize: 1.5, linkStyle: 'alias' });
+		const result = loadSettings({ settingsVersion, migrationBatchSize: 1.5, inlineTrigger: '!!' });
 		expect(result.migrationBatchSize).toBe(DEFAULT_SETTINGS.migrationBatchSize);
-		expect(result.linkStyle).toBe('alias');
+		expect(result.inlineTrigger).toBe('!!');
+	});
+
+	it('ignores a stored legacy linkStyle without error', () => {
+		const result = loadSettings({ settingsVersion, linkStyle: 'alias', migrationBatchSize: 7 });
+		expect(result).toEqual({ ...DEFAULT_SETTINGS, migrationBatchSize: 7 });
+		expect('linkStyle' in result).toBe(false);
 	});
 
 	it('migrates legacy typeKey for version 0 and absent version', () => {
@@ -65,19 +69,17 @@ describe('loadSettings', () => {
 	});
 
 	it('loads version 1 data without the link fields: defaults for them, other values kept', () => {
-		const result = loadSettings({ settingsVersion: 1, entityTypeKey: 'kind', linkStyle: 'path', migrationBatchSize: 7 });
+		const result = loadSettings({ settingsVersion: 1, entityTypeKey: 'kind', migrationBatchSize: 7 });
 		expect(result.allowUriMutations).toBe(false);
 		expect(result.confirmUriMutations).toBe(true);
 		expect(result.entityTypeKey).toBe('kind');
-		expect(result.linkStyle).toBe('path');
 		expect(result.migrationBatchSize).toBe(7);
 		expect(result.settingsVersion).toBe(settingsVersion);
 	});
 
 	it('migrates version 2 data: keeps values, adds the keyboard fields with defaults', () => {
-		const result = loadSettings({ settingsVersion: 2, linkStyle: 'alias', allowUriMutations: true });
+		const result = loadSettings({ settingsVersion: 2, allowUriMutations: true });
 		expect(result.settingsVersion).toBe(3);
-		expect(result.linkStyle).toBe('alias');
 		expect(result.allowUriMutations).toBe(true);
 		expect(result.inlineTrigger).toBe('@@');
 		expect(result.typeCommandIds).toEqual([]);

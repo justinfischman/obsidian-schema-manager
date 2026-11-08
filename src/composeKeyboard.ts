@@ -15,7 +15,7 @@ export interface KeyboardComposition {
 	readonly suggestions: EntitySuggestions;
 	/** The single create path; inline creation uses it too. */
 	readonly creator: EntityCreator;
-	/** Logic behind the inline popup; reads the trigger and link style from settings on every use. */
+	/** Logic behind the inline popup; reads the trigger from settings on every use. */
 	readonly inline: InlineSuggestEngine;
 	/**
 	 * Registers the per-type create commands and keeps them in step with the opted-in types and the

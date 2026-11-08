@@ -25,8 +25,8 @@ describe('OpenEntityCommand and InsertEntityLinkCommand', () => {
 		await new InsertEntityLinkCommand(f.context).run();
 		f.state.hasEditor = false;
 		await new InsertEntityLinkCommand(f.context).run();
-		expect(f.inserted).toEqual(['[[Dune]]']);
-		expect(f.clipboard).toEqual(['[[Dune]]']);
+		expect(f.inserted).toEqual(['[[Books/Dune|Dune]]']);
+		expect(f.clipboard).toEqual(['[[Books/Dune|Dune]]']);
 	});
 });
 

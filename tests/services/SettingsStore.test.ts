@@ -4,8 +4,8 @@ import { DEFAULT_SETTINGS } from '../../src/settings';
 
 describe('SettingsStore', () => {
 	it('starts from validated stored data', () => {
-		const store = new SettingsStore({ linkStyle: 'path', migrationBatchSize: -3 }, vi.fn());
-		expect(store.get().linkStyle).toBe('path');
+		const store = new SettingsStore({ inlineTrigger: '!!', migrationBatchSize: -3 }, vi.fn());
+		expect(store.get().inlineTrigger).toBe('!!');
 		expect(store.get().migrationBatchSize).toBe(DEFAULT_SETTINGS.migrationBatchSize);
 	});
 
@@ -25,8 +25,8 @@ describe('SettingsStore', () => {
 
 	it('keeps the old settings when saving fails', async () => {
 		const store = new SettingsStore(undefined, vi.fn().mockRejectedValue(new Error('disk full')));
-		await expect(store.update({ linkStyle: 'alias' })).rejects.toThrow('disk full');
-		expect(store.get().linkStyle).toBe(DEFAULT_SETTINGS.linkStyle);
+		await expect(store.update({ inlineTrigger: '!!' })).rejects.toThrow('disk full');
+		expect(store.get().inlineTrigger).toBe(DEFAULT_SETTINGS.inlineTrigger);
 	});
 
 	it('applies updates fired without waiting on the latest state', async () => {
@@ -45,11 +45,11 @@ describe('SettingsStore', () => {
 	it('keeps the queue running after a failed save', async () => {
 		const persist = vi.fn().mockRejectedValueOnce(new Error('disk full')).mockResolvedValue(undefined);
 		const store = new SettingsStore(undefined, persist);
-		const failed = store.update({ linkStyle: 'alias' });
+		const failed = store.update({ inlineTrigger: '!!' });
 		const ok = store.update({ migrationBatchSize: 9 });
 		await expect(failed).rejects.toThrow('disk full');
 		await ok;
 		expect(store.get().migrationBatchSize).toBe(9);
-		expect(store.get().linkStyle).toBe(DEFAULT_SETTINGS.linkStyle);
+		expect(store.get().inlineTrigger).toBe(DEFAULT_SETTINGS.inlineTrigger);
 	});
 });

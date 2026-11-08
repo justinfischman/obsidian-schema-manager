@@ -14,7 +14,6 @@ Open **Settings → Community plugins → Schema Manager**. Settings are stored 
 | Templates | Template engine | Use Templater when it is enabled | Also: always Templater, always the built-in engine. |
 | Templates | Update templates when a schema changes | On | Syncs templates after a schema change. |
 | Bases | Regenerate bases when a schema changes | On | Rewrites generated `.base` files after a schema change. |
-| Picker and links | Inserted link style | Wikilink | `[[Note]]`, `[[Note\|Name]]` or `[[Folder/Note]]`. |
 | Import and export | Export / Import entity types | | Export copies all entity types and schemas to the clipboard as JSON. Import adds or overwrites types; it is validated and all-or-nothing, and it does not migrate notes. |
 | Automation | Allow link actions that change notes | Off | Lets `obsidian://` links create notes. See [automation](automation.md). |
 | Automation | Confirm before running | On | Asks before a link creates a note. Disabled while the option above is off. |
