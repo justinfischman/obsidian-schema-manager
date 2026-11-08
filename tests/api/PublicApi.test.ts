@@ -14,8 +14,9 @@ function makeApi(opened: string[] = []): PublicApi {
 			create: async (typeId, name) => new EntityRef(typeId, `People/${name}.md`, name),
 			findExact: async (_typeId, name) => (name === 'Ann' ? ann : undefined),
 		},
-		schemas: { get: (id) => (id === 'person' ? person : undefined) },
+		schemas: { get: (id) => (id === 'person' ? person : undefined), list: () => [person] },
 		templates: { renderFrom: async (_type, name, path) => `${path}:${name}` },
+		mentions: { resolve: async (text, typeIds) => (text.includes('Ann') ? [{ typeId: typeIds?.[0] ?? 'person', ref: ann, matched: 'Ann', start: 0, end: 3 }] : []) },
 		openFile: async (path) => {
 			opened.push(path);
 		},
@@ -44,13 +45,14 @@ describe('PublicApi', () => {
 				},
 				findExact: async () => undefined,
 			},
-			schemas: { get: (id) => (id === 'person' ? person : undefined) },
+			schemas: { get: (id) => (id === 'person' ? person : undefined), list: () => [person] },
 			templates: {
 				renderFrom: async (_type, name, path) => {
 					if (path.includes('..')) throw new Error('templatePath contains ".."');
 					return `${path}:${name}`;
 				},
 			},
+			mentions: { resolve: async () => [] },
 			openFile: async () => undefined,
 		});
 		await api.createEntity('person', 'Bob', ' T/p.md ');
@@ -67,5 +69,12 @@ describe('PublicApi', () => {
 		expect(() => api.getSchema('nope')).toThrow(/Unknown entity type/);
 		await expect(api.openEntity('person', 'Zed')).rejects.toThrow(/No person named/);
 		await expect(api.createEntity('person', '  ')).rejects.toThrow(/must not be empty/);
+	});
+
+	it('lists types and resolves mentions through the resolver', async () => {
+		const api = makeApi();
+		expect(api.listTypes()).toEqual([person]);
+		expect((await api.resolveMentions('Ann called', ['person']))[0]?.ref).toBe(ann);
+		expect(await api.resolveMentions('nobody')).toEqual([]);
 	});
 });

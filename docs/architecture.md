@@ -47,6 +47,8 @@ Dependencies point downward and inward. Checked against imports:
 | Dialog form and picker state | `src/ui/state/*` | DOM-free classes (`FormState`, `PickerState`, `QuickCreateState`, `SchemaDraft`, `FolderField`, `OptionalPathField`); modals only render them |
 | Handlers | `EventBus` | typed; a throwing handler never stops others (`EventBus.ts`) |
 
+`MentionResolver` finds the entities a text names (whole-word name and alias matches) by listing only the schemas' own folders; `PublicApi.resolveMentions` uses it.
+
 Notes themselves are never cached: `EntityRepository` reads and writes them through ports on each call.
 
 ## Create path

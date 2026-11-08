@@ -1,4 +1,4 @@
-import { PublicApi, type ApiPicker, type ApiRepository, type ApiTemplates } from './api/PublicApi';
+import { PublicApi, type ApiMentions, type ApiPicker, type ApiRepository, type ApiTemplates } from './api/PublicApi';
 import { UriHandler, type UriTargets } from './api/UriHandler';
 import type { EntityRef } from './domain/EntityRef';
 import type { Notifier } from './ports/Notifier';
@@ -11,6 +11,7 @@ export interface ApiCompositionDeps {
 	readonly repository: ApiRepository;
 	readonly schemas: SchemaRegistry;
 	readonly templates: ApiTemplates;
+	readonly mentions: ApiMentions;
 	readonly settings: () => SchemaManagerSettings;
 	readonly notifier: Notifier;
 	readonly confirm: (message: string) => Promise<boolean>;
@@ -52,6 +53,7 @@ export function composeApi(deps: ApiCompositionDeps): ApiComposition {
 		repository: deps.repository,
 		schemas: deps.schemas,
 		templates: deps.templates,
+		mentions: deps.mentions,
 		openFile: deps.openFile,
 	});
 	const targets: UriTargets = {

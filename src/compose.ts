@@ -1,6 +1,7 @@
 import type { PublicApi } from './api/PublicApi';
 import type { UriHandler } from './api/UriHandler';
 import { composeApi } from './composeApi';
+import { MentionResolver } from './services/MentionResolver';
 import { composeKeyboard, type KeyboardComposition } from './composeKeyboard';
 import { parseYaml, type App } from 'obsidian';
 import { BuiltinTemplateEngine } from './adapters/BuiltinTemplateEngine';
@@ -200,6 +201,7 @@ export function compose(
 		repository,
 		schemas,
 		templates: templateSync,
+		mentions: new MentionResolver(schemas, repository),
 		settings,
 		notifier,
 		confirm: context.confirm,
