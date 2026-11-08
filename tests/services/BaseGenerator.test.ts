@@ -21,6 +21,7 @@ function makeType(basePath: string | null = BASE, properties = [prop('author', '
 const EXPECTED = `filters:
   and:
     - 'entityType == "book"'
+    - 'file.inFolder("Library")'
 properties:
   note.author:
     displayName: "Author"

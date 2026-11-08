@@ -28,7 +28,7 @@ views:
       - note.status
 ```
 
-The filter uses the configured type key (`entityType` by default). A key that is not a plain identifier is written as `note["my key"]`. No `inFolder` filter, no `sort` key and no leading comment are generated; the draft proposed all three.
+The filter uses the configured type key (`entityType` by default). A key that is not a plain identifier is written as `note["my key"]`. A `file.inFolder("<type folder>")` filter is generated so the base's New button creates notes in the type's folder (UNVERIFIED in Obsidian; see the checklist). No `sort` key and no leading comment are generated; the draft proposed both.
 
 Syntax:
 - **Filters.** `filters` takes a string or an object with one of `and`, `or`, `not`, each holding a list of strings or nested objects. A view may add its own `filters`, which are ANDed with the global ones. Verified filter forms:

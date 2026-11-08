@@ -17,6 +17,8 @@ export class BaseContentBuilder {
 			`  and:`,
 			`    - ${singleQuoted(`${this.propertyRef(this.entityTypeKey)} == ${JSON.stringify(type.id)}`)}`,
 		];
+		// Obsidian creates notes from the base's New button in the folder named by an inFolder filter.
+		if (type.folder !== '' && !type.folder.includes('{')) lines.push(`    - ${singleQuoted(`file.inFolder(${JSON.stringify(type.folder)})`)}`);
 		if (props.length > 0) {
 			lines.push('properties:');
 			for (const p of props) {
