@@ -1,12 +1,13 @@
 # Settings
 
-Open **Settings → Community plugins → Schema Manager**. Settings are stored in the plugin's `data.json` (settings version 2). Invalid or missing values fall back to the defaults; an older file with a `typeKey` field is migrated to `entityTypeKey`. Source: `src/settings.ts`.
+Open **Settings → Community plugins → Schema Manager**. Settings are stored in the plugin's `data.json` (settings version 3). Invalid or missing values fall back to the defaults; an older file with a `typeKey` field is migrated to `entityTypeKey`. Source: `src/settings.ts`.
 
 | Section | Option | Default | Effect |
 | --- | --- | --- | --- |
 | Status | (read only) | | Number of entity types and whether Templater is enabled. |
 | General | Version, Entity type key | | Display only. The key is `entityType` and cannot be edited, because the repository and schema editor use it directly. |
-| Entity types | list | | Edit an entity type, or add one. |
+| Entity types | list | | Edit an entity type, or add one. Each row has a toggle ("Add a create command") that adds a **Create <Type name>** command for that type. Stored as `typeCommandIds`, a list of type ids; default none. Unknown or duplicate ids are dropped on load. See [keyboard](keyboard.md). |
+| Keyboard entry | Inline trigger | `@@` | Text that starts inline creation, as in `@@book:Dune`. 2 to 4 characters, no whitespace, none of `[`, `]` or `:`. An invalid value is not saved (the tab shows why) and a stored invalid value falls back to `@@`. Stored as `inlineTrigger`. See [keyboard](keyboard.md). |
 | Schema changes | Removed properties | Ask each time | What happens to a removed property's values in notes: ask, keep, or delete. |
 | Schema changes | Back up notes before migrating | On | Copies each note to the plugin's hidden storage before it is changed. |
 | Schema changes | Notes per migration batch | 50 | Whole number above zero. Smaller batches use less memory. |

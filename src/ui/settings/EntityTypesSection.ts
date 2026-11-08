@@ -1,5 +1,5 @@
 import { Setting } from 'obsidian';
-import type { SettingsSection } from './SettingsSection';
+import type { SettingsAccess, SettingsSection } from './SettingsSection';
 
 export interface EntityTypeRow {
 	readonly id: string;
@@ -16,11 +16,20 @@ export interface EntityTypesSource {
 }
 
 export function describeRow(row: EntityTypeRow): string {
-	return `Folder ${row.folder}, ${row.propertyCount} ${row.propertyCount === 1 ? 'property' : 'properties'}.`;
+	return `Folder ${row.folder}, ${row.propertyCount} ${row.propertyCount === 1 ? 'property' : 'properties'}. Use the toggle to add a Create command for this type.`;
+}
+
+/** The opted-in type ids with `id` added or removed. */
+export function withCommand(ids: readonly string[], id: string, enabled: boolean): readonly string[] {
+	const others = ids.filter((existing) => existing !== id);
+	return enabled ? [...others, id] : others;
 }
 
 export class EntityTypesSection implements SettingsSection {
-	constructor(private readonly source: EntityTypesSource) {}
+	constructor(
+		private readonly source: EntityTypesSource,
+		private readonly settings: SettingsAccess,
+	) {}
 
 	render(container: HTMLElement): void {
 		new Setting(container).setName('Entity types').setHeading();
@@ -39,6 +48,12 @@ export class EntityTypesSection implements SettingsSection {
 			new Setting(list)
 				.setName(row.name)
 				.setDesc(describeRow(row))
+				.addToggle((toggle) =>
+					toggle
+						.setTooltip('Add a create command')
+						.setValue(this.settings.get().typeCommandIds.includes(row.id))
+						.onChange((value) => this.settings.update({ typeCommandIds: withCommand(this.settings.get().typeCommandIds, row.id, value) })),
+				)
 				.addButton((button) =>
 					button.setButtonText('Edit').onClick(async () => {
 						await this.source.edit(row.id);

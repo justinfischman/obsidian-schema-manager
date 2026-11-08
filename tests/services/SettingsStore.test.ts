@@ -28,4 +28,28 @@ describe('SettingsStore', () => {
 		await expect(store.update({ linkStyle: 'alias' })).rejects.toThrow('disk full');
 		expect(store.get().linkStyle).toBe(DEFAULT_SETTINGS.linkStyle);
 	});
+
+	it('applies updates fired without waiting on the latest state', async () => {
+		const persist = vi.fn(async () => {
+			await Promise.resolve();
+		});
+		const store = new SettingsStore(undefined, persist);
+		const first = store.update({ typeCommandIds: ['book'] });
+		const second = store.update({ migrationBatchSize: 7 });
+		await Promise.all([first, second]);
+		expect(store.get().migrationBatchSize).toBe(7);
+		expect(store.get().typeCommandIds).toEqual(['book']);
+		expect(persist).toHaveBeenCalledTimes(2);
+	});
+
+	it('keeps the queue running after a failed save', async () => {
+		const persist = vi.fn().mockRejectedValueOnce(new Error('disk full')).mockResolvedValue(undefined);
+		const store = new SettingsStore(undefined, persist);
+		const failed = store.update({ linkStyle: 'alias' });
+		const ok = store.update({ migrationBatchSize: 9 });
+		await expect(failed).rejects.toThrow('disk full');
+		await ok;
+		expect(store.get().migrationBatchSize).toBe(9);
+		expect(store.get().linkStyle).toBe(DEFAULT_SETTINGS.linkStyle);
+	});
 });

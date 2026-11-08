@@ -3,6 +3,7 @@ import { AutomationSection } from './AutomationSection';
 import { BasesSection } from './BasesSection';
 import { EntityTypesSection, type EntityTypesSource } from './EntityTypesSection';
 import { GeneralSection } from './GeneralSection';
+import { KeyboardSection } from './KeyboardSection';
 import { LinksSection } from './LinksSection';
 import { SchemaChangesSection } from './SchemaChangesSection';
 import type { SchemaPortActions } from './SchemaPortFlow';
@@ -27,7 +28,8 @@ export function createSettingsSections(deps: SettingsSectionDeps): readonly Sett
 	return [
 		new StatusSection(deps.status),
 		new GeneralSection(deps.pluginVersion),
-		new EntityTypesSection(deps.entityTypes),
+		new KeyboardSection(deps.settings),
+		new EntityTypesSection(deps.entityTypes, deps.settings),
 		new SchemaChangesSection(deps.settings),
 		new TemplatesSection(deps.settings),
 		new BasesSection(deps.settings),

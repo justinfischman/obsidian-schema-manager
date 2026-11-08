@@ -1,4 +1,4 @@
-export const settingsVersion = 2;
+export const settingsVersion = 3;
 
 export type RemovedPropertyPolicy = 'ask' | 'keep' | 'delete';
 export type TemplateEngine = 'auto' | 'templater' | 'builtin';
@@ -18,6 +18,10 @@ export interface SchemaManagerSettings {
 	readonly allowUriMutations: boolean;
 	/** Asks before a link creates a note. */
 	readonly confirmUriMutations: boolean;
+	/** Text that starts inline entity creation, as in `@@book:Dune`. See `inlineTriggerProblem`. */
+	readonly inlineTrigger: string;
+	/** Ids of entity types that get their own "Create <Name>" command. */
+	readonly typeCommandIds: readonly string[];
 }
 
 export const DEFAULT_SETTINGS: SchemaManagerSettings = {
@@ -32,7 +36,29 @@ export const DEFAULT_SETTINGS: SchemaManagerSettings = {
 	regenerateBasesOnChange: true,
 	allowUriMutations: false,
 	confirmUriMutations: true,
+	inlineTrigger: '@@',
+	typeCommandIds: [],
 };
+
+/** Returns why `trigger` cannot start inline creation, or null when it is usable. */
+export function inlineTriggerProblem(trigger: string): string | null {
+	if (trigger.length < 2 || trigger.length > 4) return 'Use 2 to 4 characters.';
+	if (/\s/.test(trigger)) return 'Do not use spaces or other whitespace.';
+	if (/[[\]:]/.test(trigger)) return 'Do not use [, ] or : because links and the type separator use them.';
+	return null;
+}
+
+function trigger(value: unknown): string {
+	return typeof value === 'string' && inlineTriggerProblem(value) === null
+		? value
+		: DEFAULT_SETTINGS.inlineTrigger;
+}
+
+function typeIds(value: unknown): readonly string[] {
+	if (!Array.isArray(value)) return [];
+	const ids = value.filter((id): id is string => typeof id === 'string' && id.trim() !== '');
+	return [...new Set(ids)];
+}
 
 const POLICIES: readonly RemovedPropertyPolicy[] = ['ask', 'keep', 'delete'];
 const ENGINES: readonly TemplateEngine[] = ['auto', 'templater', 'builtin'];
@@ -80,6 +106,8 @@ export function loadSettings(raw: unknown): SchemaManagerSettings {
 		regenerateBasesOnChange: flag(data.regenerateBasesOnChange, DEFAULT_SETTINGS.regenerateBasesOnChange),
 		allowUriMutations: flag(data.allowUriMutations, DEFAULT_SETTINGS.allowUriMutations),
 		confirmUriMutations: flag(data.confirmUriMutations, DEFAULT_SETTINGS.confirmUriMutations),
+		inlineTrigger: trigger(data.inlineTrigger),
+		typeCommandIds: typeIds(data.typeCommandIds),
 		templateEngine: pick(data.templateEngine, ENGINES, DEFAULT_SETTINGS.templateEngine),
 		linkStyle: pick(data.linkStyle, LINK_STYLES, DEFAULT_SETTINGS.linkStyle),
 		migrationBatchSize:
