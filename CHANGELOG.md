@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.3.0
 
 - Features: inline log trigger. Typing `!!` and the start of a log type (`!!exp`) opens a popup of log types; choosing one opens the Insert log line form, and text after the type name (`!!expense Lunch`) fills the description. The line is inserted on a line of its own where the trigger was; cancelling leaves the typed text. New **Log trigger** setting (`logTrigger`, default `!!`) in Keyboard entry; it cannot equal, start or be started by the inline trigger. Not yet tried in Obsidian.
 - Features: log type fields can allow several values. The editor has a labelled **Required** row and an **Allow several values** row; the **Insert log line** form shows a searchable list with removable chips for entity references and a comma-separated box for other field types.

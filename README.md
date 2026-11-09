@@ -2,7 +2,7 @@
 
 An Obsidian plugin that treats groups of notes as entities (books, people, projects) that follow an editable schema. Change a schema and the plugin previews and applies the change to every affected note, with undo. It also keeps templates and `.base` files in step with the schema.
 
-Status: early development (0.2.0). Most of it has automated tests but has not been tried in a running Obsidian; see the [manual test checklist](docs/manual-test-checklist.md). Requires Obsidian 1.10.0 or later (for Bases). Works on desktop and mobile. Templater is optional.
+Status: early development (0.3.0). Most of it has automated tests but has not been tried in a running Obsidian; see the [manual test checklist](docs/manual-test-checklist.md). Requires Obsidian 1.10.0 or later (for Bases). Works on desktop and mobile. Templater is optional.
 
 ## Install (manual)
 
