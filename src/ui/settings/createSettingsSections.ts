@@ -4,6 +4,7 @@ import { BasesSection } from './BasesSection';
 import { EntityTypesSection, type EntityTypesSource } from './EntityTypesSection';
 import { GeneralSection } from './GeneralSection';
 import { KeyboardSection } from './KeyboardSection';
+import { LogTypesSection, type LogTypesSource } from './LogTypesSection';
 import { SchemaChangesSection, type MigrationHistoryActions } from './SchemaChangesSection';
 import type { SchemaPortActions } from './SchemaPortFlow';
 import { SchemaPortSection } from './SchemaPortSection';
@@ -16,6 +17,7 @@ export interface SettingsSectionDeps {
 	readonly settings: SettingsAccess;
 	readonly status: StatusSource;
 	readonly entityTypes: EntityTypesSource;
+	readonly logTypes: LogTypesSource;
 	readonly schemaPort: SchemaPortActions;
 	readonly migrationHistory: MigrationHistoryActions;
 	readonly pluginVersion: string;
@@ -31,6 +33,7 @@ export function createSettingsSections(deps: SettingsSectionDeps): readonly Sett
 		{ title: 'General', keywords: ['Version', 'Entity type key'], section: new GeneralSection(deps.pluginVersion) },
 		{ title: 'Keyboard entry', keywords: ['Inline trigger', 'Quick create'], section: new KeyboardSection(deps.settings) },
 		{ title: 'Entity types', keywords: ['Entities folder', 'Add a create command', 'Edit'], section: new EntityTypesSection(deps.entityTypes, deps.settings) },
+		{ title: 'Log types', keywords: ['Add log type', 'Edit', 'Delete', 'Task lines'], section: new LogTypesSection(deps.logTypes) },
 		{
 			title: 'Schema changes',
 			keywords: ['Removed properties', 'Notes per migration batch', 'Clear migration history'],
@@ -42,7 +45,7 @@ export function createSettingsSections(deps: SettingsSectionDeps): readonly Sett
 			section: new TemplatesSection(deps.settings),
 		},
 		{ title: 'Bases', keywords: ['Regenerate bases when a schema changes'], section: new BasesSection(deps.settings) },
-		{ title: 'Import and export', keywords: ['Export entity types', 'Import entity types'], section: new SchemaPortSection(deps.schemaPort) },
+		{ title: 'Import and export', keywords: ['Export entity types', 'Import entity types', 'Export log types'], section: new SchemaPortSection(deps.schemaPort) },
 		{
 			title: 'Automation',
 			keywords: ['Allow link actions that change notes', 'Confirm before running'],

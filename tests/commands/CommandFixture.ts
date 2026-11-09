@@ -11,6 +11,8 @@ import { EntityRepository } from '../../src/services/EntityRepository';
 import { EventBus } from '../../src/services/EventBus';
 import { MigrationRunner } from '../../src/services/migration/MigrationRunner';
 import { LinkInserter } from '../../src/services/LinkInserter';
+import { LogLineInserter } from '../../src/services/LogLineInserter';
+import { LogTypeRegistry } from '../../src/services/LogTypeRegistry';
 import { UndoLog } from '../../src/services/migration/UndoLog';
 import { SchemaStore } from '../../src/services/SchemaStore';
 import { SchemaRegistry } from '../../src/services/SchemaRegistry';
@@ -42,6 +44,7 @@ export interface CommandFixture {
 	readonly undoLog: UndoLog;
 	readonly runner: MigrationRunner;
 	readonly context: CommandContext;
+	readonly logTypes: LogTypeRegistry;
 	readonly opened: string[];
 	readonly confirmations: string[];
 	readonly script: DialogScript;
@@ -65,6 +68,8 @@ export interface DialogScript {
 	promptTitles: string[];
 	quick: QuickCreateResult | undefined;
 	quickAsked: number;
+	logLine: string | undefined;
+	logAsked: { typeId: string; noteDate?: string; defaultDate?: string }[];
 }
 
 export function createFixture(types: readonly EntityType[] = [bookType()]): CommandFixture {
@@ -99,9 +104,12 @@ export function createFixture(types: readonly EntityType[] = [bookType()]): Comm
 		promptTitles: [],
 		quick: undefined,
 		quickAsked: 0,
+		logLine: undefined,
+		logAsked: [],
 	};
 	const saved: EntityType[] = [];
 	const store = new SchemaStore(vault.hiddenStore, propertyTypes, notifier);
+	const logTypes = new LogTypeRegistry(events);
 	const clipboard: string[] = [];
 	const inserted: string[] = [];
 	const context: CommandContext = {
@@ -113,6 +121,7 @@ export function createFixture(types: readonly EntityType[] = [bookType()]): Comm
 		undoLog,
 		migrationRunner: runner,
 		frontmatter: vault.frontmatter,
+		reader: vault.reader,
 		notifier,
 		settings: () => state.settings,
 		confirm: async (message) => {
@@ -144,6 +153,17 @@ export function createFixture(types: readonly EntityType[] = [bookType()]): Comm
 				{ writeText: async (text) => void clipboard.push(text) },
 				notifier,
 			),
+		logTypes,
+		logLineInserter: new LogLineInserter(
+			{
+				insertAtCursor: (text) => (state.hasEditor ? (inserted.push(text), true) : false),
+				insertLineAtCursor: (text) => (state.hasEditor ? (inserted.push(text), true) : false),
+				appendToNote: async () => undefined,
+			},
+			{ writeText: async (text) => void clipboard.push(text) },
+			notifier,
+		),
+		clock,
 		dialogs: {
 			picker: {
 				pick: async (options) => {
@@ -171,6 +191,12 @@ export function createFixture(types: readonly EntityType[] = [bookType()]): Comm
 					return script.quick;
 				},
 			},
+			logLine: {
+				compose: async (type, context) => {
+					script.logAsked.push({ typeId: type.id, noteDate: context.noteDate, defaultDate: context.defaultDate });
+					return script.logLine;
+				},
+			},
 			choice: {
 				choose: async (items) => {
 					script.choiceItems.push([...items]);
@@ -179,5 +205,5 @@ export function createFixture(types: readonly EntityType[] = [bookType()]): Comm
 			},
 		},
 	};
-	return { clock, vault, notifier, events, templateSync, baseGenerator, undoLog, runner, context, opened, confirmations, state, script, saved, clipboard, inserted };
+	return { logTypes, clock, vault, notifier, events, templateSync, baseGenerator, undoLog, runner, context, opened, confirmations, state, script, saved, clipboard, inserted };
 }

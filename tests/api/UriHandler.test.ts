@@ -12,6 +12,7 @@ class FakeTargets implements UriTargets {
 	readonly created: string[] = [];
 	readonly opened: string[] = [];
 	readonly schemas: string[] = [];
+	readonly logged: string[] = [];
 	picked: { path: string } | undefined = { path: 'People/Ann.md' };
 
 	async pickEntities(): Promise<{ path: string } | undefined> {
@@ -24,6 +25,15 @@ class FakeTargets implements UriTargets {
 	async openEntity(typeId: string, name: string): Promise<unknown> {
 		this.opened.push(`${typeId}:${name}`);
 		return undefined;
+	}
+	async appendLogLine(
+		typeId: string,
+		text: string,
+		fields: Readonly<Record<string, string>>,
+		options: { readonly notePath?: string; readonly date?: string },
+	): Promise<string> {
+		this.logged.push(JSON.stringify([typeId, text, fields, options]));
+		return text;
 	}
 	async showSchema(typeId: string): Promise<void> {
 		this.schemas.push(typeId);
@@ -70,6 +80,30 @@ describe('parseUriRequest', () => {
 		expect(() => parseUriRequest({ op: 'create', type: 'person' })).toThrow(UriRequestError);
 		expect(() => parseUriRequest({ op: 'open', name: 'Ann' })).toThrow(/"type"/);
 		expect(() => parseUriRequest({ op: 'schema', type: '  ' })).toThrow(/"type"/);
+	});
+});
+
+describe('parseUriRequest log', () => {
+	it('parses reserved params and treats every other param as a field', () => {
+		expect(
+			parseUriRequest({
+				op: 'log', action: 'schema-manager', vault: 'V', type: 'expense', text: 'Lunch', cost: '9',
+				people: '[[People/A|A]],[[People/B|B]]', note: 'Daily/2026-01-01.md', date: '2026-01-02',
+			}),
+		).toEqual({
+			action: 'log', type: 'expense', text: 'Lunch', note: 'Daily/2026-01-01.md', date: '2026-01-02',
+			fields: { cost: '9', people: '[[People/A|A]],[[People/B|B]]' },
+		});
+	});
+
+	it('keeps percent-decoded | and ] in values', () => {
+		const request = parseUriRequest({ op: 'log', type: 't', text: 'a', url: 'x|y]z' });
+		expect(request.action === 'log' && request.fields).toEqual({ url: 'x|y]z' });
+	});
+
+	it('needs type and text', () => {
+		expect(() => parseUriRequest({ op: 'log', text: 'a' })).toThrow(UriRequestError);
+		expect(() => parseUriRequest({ op: 'log', type: 't' })).toThrow('"text"');
 	});
 });
 

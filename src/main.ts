@@ -2,6 +2,7 @@ import { Notice, Plugin } from 'obsidian';
 import type { PublicApi } from './api/PublicApi';
 import { URI_ACTION } from './api/UriHandler';
 import { InlineEntitySuggest } from './editor/InlineEntitySuggest';
+import { InlineLogSuggest } from './editor/InlineLogSuggest';
 import { compose } from './compose';
 import { SettingsStore } from './services/SettingsStore';
 import { createSettingsSections } from './ui/settings/createSettingsSections';
@@ -27,11 +28,13 @@ export default class SchemaManagerPlugin extends Plugin {
 		this.register(composition.automation.start());
 		this.register(composition.keyboard.startTypeCommands(this));
 		this.registerEditorSuggest(new InlineEntitySuggest(this.app, composition.keyboard.inline));
+		this.registerEditorSuggest(new InlineLogSuggest(this.app, composition.keyboard.inlineLog));
 		const tab: SettingsTab = new SettingsTab(this.app, this, () =>
 			createSettingsSections({
 				settings,
 				status: composition.status,
 				entityTypes: composition.entityTypes,
+				logTypes: composition.logTypeEditing,
 				schemaPort: composition.schemaPort,
 				migrationHistory: composition.migrationHistory,
 				pluginVersion: this.manifest.version,

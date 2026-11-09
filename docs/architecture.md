@@ -9,6 +9,7 @@ main.ts                      lifecycle only: builds, registers, tears down
   compose.ts                 composition root (the only place that names concrete classes)
     composeApi.ts            sub-root: PublicApi + UriHandler
     composeKeyboard.ts       sub-root: inline suggest engine + per-type commands
+    composeLogs.ts           sub-root: log type store, registry and porter
   ui/  editor/  api/         Obsidian-facing shells: modals, settings tab, EditorSuggest, URI/API
   commands/                  one class per palette command, plus EntityCreator
   services/                  rules and workflows: registry, repository, sync, migration
@@ -43,6 +44,8 @@ Dependencies point downward and inward. Checked against imports:
 | Settings | `SettingsStore` | validated by `loadSettings`, saved before it becomes visible |
 | Generated-base hashes | `BaseHashStore` | `.schema-manager/bases.json` (`services/bases/BaseHashStore.ts:3`) |
 | Migration undo data (newest record only) | `UndoLog` | written before notes are edited ([ADR 0004](decisions/0004-migration-safety.md)) |
+| Log types in memory | `LogTypeRegistry` | emits `log-types-loaded` and `log-types-changed` (`src/services/LogTypeRegistry.ts`) |
+| Log types on disk | `LogTypeStore` | one JSON file per type under `.schema-manager/logtypes` (`LogTypeStore.ts:7`), via the hidden-file port; files that fail to parse are reported at startup, not loaded ([ADR 0007](decisions/0007-log-types.md)) |
 | One schema edit at a time | `EditLock` | shared by the edit and manage commands |
 | Dialog form and picker state | `src/ui/state/*` | DOM-free classes (`FormState`, `PickerState`, `QuickCreateState`, `SchemaDraft`, `FolderField`, `OptionalPathField`); modals only render them |
 | Handlers | `EventBus` | typed; a throwing handler never stops others (`EventBus.ts`) |
@@ -65,6 +68,25 @@ command / inline suggest / URI / API
 ```
 
 `ConfiguredTemplateEngine` (`compose.ts`) picks the built-in or Templater engine from the current setting on each render. `TemplaterEngine` falls back to the built-in result when Templater is missing or fails ([ADR 0003](decisions/0003-templater-api.md)). If only saving values fails, the note exists and `valuesSaved` is false. The public API and URI use `TemplateSync` and `EntityRepository` through `PublicApi` rather than `EntityCreator`.
+
+## Log types
+
+A second schema layer next to entity types: a log type describes one list line, not a note ([ADR 0007](decisions/0007-log-types.md)). It has no migration, folder or note.
+
+| Object | Role | Source |
+| --- | --- | --- |
+| `LogType` | id, name, task flag, optional date field, field schema | `src/domain/logs/LogType.ts` |
+| `LogLineFormatter`, `LogFieldCodec`, `LogDateRule` | build a line `- [ ] desc [logType:: id] [field:: value]` from values; resolve its date (own date field, inline `[date::]`, ISO `YYYY-MM-DD.md` note name, else a written `[date::]`) | `src/domain/logs/` |
+| `LogLineParser`, `LogLineValidator` | read a line back and check it against its type | `src/domain/logs/` |
+| `LogTypeJson`, `LogTypeStore`, `LogTypeRegistry`, `LogTypePorter` | serialize, persist, hold and export/import types | `src/services/`, `src/domain/logs/logTypeJson.ts` |
+| `LogLineInserter` | puts a line at the cursor through the `LineInserter` port; with no active editor it copies to the clipboard | `src/services/LogLineInserter.ts` |
+| `LogLineScanner` | finds log lines in note text, skipping frontmatter and fenced code | `src/services/LogLineScanner.ts` |
+| `LogQueryBuilder`, `LogQueryCopier` | Dataview query text for a type, copied to the clipboard | `src/services/` |
+| `LogLineApi` | format and append for `PublicApi` and the URI `log` op; the only place that checks the target note | `src/api/LogLineApi.ts` |
+| Commands | **Insert log line** (`insert-log-line`) and **Validate log lines** (`validate-log-lines`, read-only) | `src/commands/` |
+| UI | `LogLineModal`, `LogTypeEditorModal`, `LogTypesSection` in the settings tab; form state in `src/ui/state/` | `src/ui/` |
+
+Entity types and log types share the property type registry. Nothing in the log layer writes a note except `LogLineApi.append` (append to an existing note) and the inserter (editor cursor).
 
 ## Schema-change flow
 
@@ -96,7 +118,7 @@ Both follow-ups are gated by settings read at event time and report problems thr
 
 ## URL and plugin.api
 
-`obsidian://schema-manager?op=pick|open|schema|create` is parsed by `parseUriRequest` (`src/api/UriHandler.ts:34-63`); only `create` changes notes and is gated by `allowUriMutations` and `confirmUriMutations`. `plugin.api` is the `PublicApi` instance set in `onload`. Parameters, results and gating: [automation](automation.md).
+`obsidian://schema-manager?op=pick|open|schema|create|log` is parsed by `parseUriRequest` (`src/api/UriHandler.ts:34-63`); only `create` and `log` change notes and are gated by `allowUriMutations` and `confirmUriMutations`. `plugin.api` is the `PublicApi` instance set in `onload`. Parameters, results and gating: [automation](automation.md).
 
 ## Where to add things
 

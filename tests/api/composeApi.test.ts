@@ -7,6 +7,8 @@ import { EventBus } from '../../src/services/EventBus';
 import { SchemaRegistry } from '../../src/services/SchemaRegistry';
 import { SettingsStore } from '../../src/services/SettingsStore';
 import type { EntityPickerDialog, EntityPickerOptions, PickerResult } from '../../src/ui/contracts';
+import { FakeLineWriter, expenseTypes } from './LogApiFixture';
+import { registry } from '../domain/logs/fixtures';
 import { RecordingNotifier } from '../fakes/RecordingNotifier';
 
 class FakePicker implements EntityPickerDialog {
@@ -29,6 +31,7 @@ describe('composeApi', () => {
 	let prompts: string[];
 	let answer: boolean;
 	let composition: ApiComposition;
+	let writer: FakeLineWriter;
 
 	beforeEach(() => {
 		settings = new SettingsStore({}, async () => undefined);
@@ -41,7 +44,13 @@ describe('composeApi', () => {
 		answer = true;
 		const schemas = new SchemaRegistry(new EventBus());
 		schemas.load([new EntityType({ id: 'person', name: 'Person', folder: 'People', schema: new Schema(1, []) })]);
+		writer = new FakeLineWriter();
+		writer.notes.set('Daily/2026-01-01.md', []);
 		composition = composeApi({
+			logTypes: expenseTypes(),
+			propertyTypes: registry,
+			lineWriter: writer,
+			activeFilePath: () => undefined,
 			picker,
 			schemas,
 			templates: { renderFrom: async () => '' },
@@ -123,5 +132,58 @@ describe('composeApi', () => {
 		await composition.uri.handle({ op: 'schema', type: 'ghost' });
 		expect(edited).toEqual(['person']);
 		expect(notifier.errors).toEqual(['Unknown entity type "ghost"']);
+	});
+
+	describe('log op', () => {
+		const log = (extra: Record<string, string> = {}): Promise<void> =>
+			composition.uri.handle({ op: 'log', type: 'expense', text: 'Lunch', cost: '9', note: 'Daily/2026-01-01.md', ...extra });
+		const LINE = '- [ ] Lunch [logType:: expense] [cost:: 9]';
+
+		it('writes nothing while mutations are disabled', async () => {
+			await log();
+			expect(writer.notes.get('Daily/2026-01-01.md')).toEqual([]);
+			expect(notifier.errors).toHaveLength(1);
+		});
+
+		it('asks first when confirmation is on, and writes nothing when declined', async () => {
+			await settings.update({ allowUriMutations: true });
+			answer = false;
+			await log();
+			expect(prompts).toHaveLength(1);
+			expect(writer.notes.get('Daily/2026-01-01.md')).toEqual([]);
+		});
+
+		it('appends the line once allowed and confirmed', async () => {
+			await settings.update({ allowUriMutations: true });
+			await log({ note: 'Daily/2026-01-01.md' });
+			expect(writer.notes.get('Daily/2026-01-01.md')).toEqual([LINE]);
+		});
+
+		it('reports a missing note and creates nothing', async () => {
+			await settings.update({ allowUriMutations: true, confirmUriMutations: false });
+			await log({ note: 'Daily/2030-01-01.md' });
+			expect([...writer.notes.keys()]).toEqual(['Daily/2026-01-01.md']);
+			expect(notifier.errors[0]).toContain('does not exist');
+		});
+
+		it('rejects a non-note or hidden-folder path and writes nothing', async () => {
+			await settings.update({ allowUriMutations: true, confirmUriMutations: false });
+			const paths = ['.obsidian/plugins/x/data.json', '.schema-manager/log.md', 'Daily/../x.md', 'Daily/2026-01-01.json'];
+			for (const note of paths) {
+				writer.notes.set(note, []);
+				await log({ note });
+				expect(writer.notes.get(note)).toEqual([]);
+			}
+			expect(writer.notes.get('Daily/2026-01-01.md')).toEqual([]);
+			expect(notifier.errors).toHaveLength(paths.length);
+		});
+
+		it('reports an unknown field or type and writes nothing', async () => {
+			await settings.update({ allowUriMutations: true, confirmUriMutations: false });
+			await log({ bogus: '1' });
+			await log({ type: 'ghost' });
+			expect(writer.notes.get('Daily/2026-01-01.md')).toEqual([]);
+			expect(notifier.errors).toHaveLength(2);
+		});
 	});
 });

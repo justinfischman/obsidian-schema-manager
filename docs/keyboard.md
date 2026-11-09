@@ -1,6 +1,6 @@
 # Keyboard entry
 
-Everything can be done from the keyboard. This page describes what the code does today. Sources: `src/editor/`, `src/services/InlineEntityParser.ts`, `src/services/EntitySuggestions.ts`, `src/commands/`, `src/ui/ModalKeyboard.ts`. None of it has been tried in Obsidian yet (see the [manual test checklist](manual-test-checklist.md)).
+Everything can be done from the keyboard. This page describes what the code does today. Sources: `src/editor/`, `src/services/InlineEntityParser.ts`, `src/services/InlineLogParser.ts`, `src/services/EntitySuggestions.ts`, `src/commands/`, `src/ui/ModalKeyboard.ts`. None of it has been tried in Obsidian yet (see the [manual test checklist](manual-test-checklist.md)).
 
 ## Inline syntax
 
@@ -26,6 +26,16 @@ Choosing an existing entity replaces the typed text with a `[[path|name]]` link.
 
 - Arrow keys move, **Enter** selects, **Esc** closes the popup and leaves what you typed as plain text. Keep typing and the list keeps filtering.
 - The footer reads "↵ select" and "esc dismiss" (see limitations).
+
+## Inline log lines
+
+In any note, type the log trigger and the start of a log type: `!!exp`. A popup lists the log types whose id or name starts with the text (then those that contain it); with no text it lists all of them. No popup shows when no log types are defined.
+
+- The trigger is **Log trigger** in the settings (default `!!`), with the same rules as the inline trigger: 2 to 4 characters, no spaces, none of `[`, `]` or `:`. It must also differ from the inline trigger and neither start with it nor be started by it. It is read on every keystroke. An invalid value is not saved and the settings tab says why.
+- The trigger must start the line or follow a character that is not a letter or digit. There is no popup after a line break or inside a text closed by `]]`.
+- Choosing a type opens the same **Insert log line** form as the command. Text after a complete type name fills the description: `!!expense Lunch at noon`.
+- When you submit, the typed text is removed and the line is inserted as a line of its own where the trigger was (a new line first when text came before the trigger). If you cancel the form, the typed text stays as it was.
+- Sources: `src/editor/InlineLogEngine.ts`, `src/editor/InlineLogSuggest.ts`, `src/services/InlineLogParser.ts`. Not yet tried in Obsidian.
 
 ## Quick create entity
 

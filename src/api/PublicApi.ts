@@ -1,6 +1,12 @@
 import type { EntityRef } from '../domain/EntityRef';
 import type { EntityType } from '../domain/EntityType';
+import type { LogType } from '../domain/logs/LogType';
 import type { Mention } from '../services/MentionResolver';
+import { ApiError } from './ApiError';
+import { LogLineApi, type ApiLogLineInput, type ApiLogTypes, type LogLineApiDeps } from './LogLineApi';
+
+export { ApiError };
+export type { ApiLogLineInput, ApiLogTypes };
 
 /** Shows the entity picker for one type; resolves to the choice, or undefined when dismissed. */
 export interface ApiPicker {
@@ -37,19 +43,17 @@ export interface PublicApiDeps {
 	readonly templates: ApiTemplates;
 	readonly mentions: ApiMentions;
 	readonly openFile: (path: string) => Promise<void>;
-}
-
-/** Thrown when the API is asked about an entity type or entity that does not exist. */
-export class ApiError extends Error {
-	constructor(message: string) {
-		super(message);
-		this.name = 'ApiError';
-	}
+	/** Log line support: types, property types, the line writer and the active note. */
+	readonly logLines: LogLineApiDeps;
 }
 
 /** The surface other plugins and the URI handler call. No Obsidian types. */
 export class PublicApi {
-	constructor(private readonly deps: PublicApiDeps) {}
+	private readonly logLines: LogLineApi;
+
+	constructor(private readonly deps: PublicApiDeps) {
+		this.logLines = new LogLineApi(deps.logLines);
+	}
 
 	/** Lets the user pick an entity of the type; undefined when dismissed. */
 	async pickEntities(typeId: string, query = ''): Promise<EntityRef | undefined> {
@@ -93,6 +97,39 @@ export class PublicApi {
 	/** The entities `text` mentions by name or alias, optionally limited to some types. */
 	async resolveMentions(text: string, typeIds?: readonly string[]): Promise<Mention[]> {
 		return this.deps.mentions.resolve(text, typeIds);
+	}
+
+	/** All log types, including their schemas. */
+	listLogTypes(): readonly LogType[] {
+		return this.logLines.list();
+	}
+
+	/** The line a log type would produce for these values; validated like the form, nothing is written. */
+	formatLogLine(typeId: string, input: ApiLogLineInput): string {
+		return this.logLines.format(typeId, input);
+	}
+
+	/**
+	 * Adds a log line at the end of an existing note, or without `notePath` at the cursor of the active
+	 * editor (an error when none is open). Never creates a note or folder. Returns the line.
+	 */
+	appendLogLine(typeId: string, input: ApiLogLineInput, notePath?: string): Promise<string> {
+		return this.logLines.append(typeId, input, notePath);
+	}
+
+	/** Like `appendLogLine` for text values as a link supplies them: list fields are comma-separated, `\,` escapes a comma. */
+	appendLogLineFromText(
+		typeId: string,
+		text: string,
+		fields: Readonly<Record<string, string>>,
+		options: { readonly notePath?: string; readonly date?: string } = {},
+	): Promise<string> {
+		const input: ApiLogLineInput = {
+			description: text,
+			values: this.logLines.valuesFromText(typeId, fields),
+			...(options.date === undefined ? {} : { date: options.date }),
+		};
+		return this.logLines.append(typeId, input, options.notePath);
 	}
 
 	private requireType(typeId: string): EntityType {

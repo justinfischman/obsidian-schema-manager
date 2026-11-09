@@ -1,4 +1,5 @@
 import { inlineTriggerProblem } from '../settings';
+import { triggerStart } from './triggerStart';
 
 /** The part of an entity type the parser needs. */
 export interface InlineTypeRef {
@@ -46,7 +47,7 @@ export class InlineEntityParser {
 	 */
 	parse(text: string, trigger: string): InlineParse | undefined {
 		if (inlineTriggerProblem(trigger) !== null) return undefined;
-		const start = this.triggerStart(text, trigger);
+		const start = triggerStart(text, trigger);
 		if (start === undefined) return undefined;
 		return this.parseBody(text.slice(start + trigger.length), start, text.length);
 	}
@@ -54,17 +55,6 @@ export class InlineEntityParser {
 	/** Parses the quick create input, which is `<type>:<name>` without a trigger. */
 	parseBare(text: string): InlineParse | undefined {
 		return this.parseBody(text, 0, text.length);
-	}
-
-	private triggerStart(text: string, trigger: string): number | undefined {
-		let index = text.lastIndexOf(trigger);
-		while (index >= 0) {
-			const before = index === 0 ? '' : (text[index - 1] ?? '');
-			if (before === '' || !/[\p{L}\p{N}]/u.test(before)) return index;
-			if (index === 0) break;
-			index = text.lastIndexOf(trigger, index - 1);
-		}
-		return undefined;
 	}
 
 	private parseBody(body: string, start: number, end: number): InlineParse | undefined {

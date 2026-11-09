@@ -1,6 +1,7 @@
 import type { PublicApi } from './api/PublicApi';
 import type { UriHandler } from './api/UriHandler';
 import { composeApi } from './composeApi';
+import { composeLogs } from './composeLogs';
 import { MentionResolver } from './services/MentionResolver';
 import { composeKeyboard, type KeyboardComposition } from './composeKeyboard';
 import { parseYaml, type App } from 'obsidian';
@@ -14,6 +15,7 @@ import { TemplaterEngine } from './adapters/TemplaterEngine';
 import { EditLock } from './commands/EditLock';
 import { EntityCreator } from './commands/EntityCreator';
 import { EntityTypeEditing } from './commands/EntityTypeEditing';
+import { LogTypeEditing } from './commands/LogTypeEditing';
 import { CommandRegistry } from './commands/CommandRegistry';
 import type { CommandContext } from './commands/CommandContext';
 import { createDefaultPropertyTypes } from './domain/properties/defaultPropertyTypes';
@@ -27,6 +29,12 @@ import { EventBus, type Unsubscribe } from './services/EventBus';
 import type { SettingsPatch } from './services/SettingsStore';
 import { InlineEntityParser } from './services/InlineEntityParser';
 import { LinkInserter } from './services/LinkInserter';
+import { LogLineInserter } from './services/LogLineInserter';
+import { LogQueryBuilder } from './services/LogQueryBuilder';
+import { LogQueryCopier } from './services/LogQueryCopier';
+import { ObsidianEditorInserter } from './adapters/ObsidianEditorInserter';
+import type { LogTypeRegistry } from './services/LogTypeRegistry';
+import type { LogTypeStore } from './services/LogTypeStore';
 import { MigrationRunner } from './services/migration/MigrationRunner';
 import { UndoLog } from './services/migration/UndoLog';
 import { SchemaChangeAutomation } from './services/SchemaChangeAutomation';
@@ -36,6 +44,7 @@ import { SchemaStore } from './services/SchemaStore';
 import { TemplateSync } from './services/TemplateSync';
 import { ObsidianDialogs } from './ui/ObsidianDialogs';
 import type { EntityTypesSource } from './ui/settings/EntityTypesSection';
+import type { LogTypesSource } from './ui/settings/LogTypesSection';
 import { SchemaPortFlow, type SchemaPortActions } from './ui/settings/SchemaPortFlow';
 import type { MigrationHistoryActions } from './ui/settings/SchemaChangesSection';
 import type { StatusSource } from './ui/settings/StatusSection';
@@ -47,6 +56,8 @@ export interface Composition {
 	readonly status: StatusSource;
 	/** The entity type list and edit action for the settings tab. */
 	readonly entityTypes: EntityTypesSource;
+	/** The log type list and add, edit and delete actions for the settings tab. */
+	readonly logTypeEditing: LogTypesSource;
 	/** Schema export and import for the settings tab. */
 	readonly schemaPort: SchemaPortActions;
 	/** Clears stored migration undo records for the settings tab. */
@@ -58,7 +69,10 @@ export interface Composition {
 	/** Inline and quick entity creation, and the per-type create commands. */
 	readonly keyboard: KeyboardComposition;
 	readonly confirm: (message: string) => Promise<boolean>;
-	/** Reads the schema files and fills the registry. */
+	/** Stores and registry for log types. */
+	readonly logTypeStore: LogTypeStore;
+	readonly logTypes: LogTypeRegistry;
+	/** Reads the entity type files, then the log type files, and fills the registries. */
 	readonly loadTypes: () => Promise<void>;
 }
 
@@ -93,6 +107,7 @@ export function compose(
 	schemas.setRoot(settings().entitiesRoot);
 	watchSettings((next) => schemas.setRoot(next.entitiesRoot));
 	const schemaStore = new SchemaStore(gateway.hiddenStore, propertyTypes, notifier);
+	const logs = composeLogs(gateway.hiddenStore, propertyTypes, events, schemas, notifier);
 	const repository = new EntityRepository(gateway.reader, gateway.writer, gateway.frontmatter, schemas, propertyTypes);
 
 	const builtin = new BuiltinTemplateEngine(clock);
@@ -108,6 +123,7 @@ export function compose(
 	const parser = new InlineEntityParser(() => schemas.list());
 	const suggestions = new EntitySuggestions();
 	let counter = 0;
+	const newId = (): string => `p${Date.now().toString(36)}${(counter++).toString(36)}`;
 	const dialogs = new ObsidianDialogs({
 		app,
 		propertyTypes,
@@ -116,10 +132,11 @@ export function compose(
 		parser,
 		suggestions,
 		targets: () => schemas.list().map((type) => ({ id: type.id, name: type.name, folder: type.vaultFolder })),
-		newId: () => `p${Date.now().toString(36)}${(counter++).toString(36)}`,
+		newId,
 		removedPolicy: () => settings().removedPropertyPolicy,
 	});
 
+	const lineWriter = new ObsidianEditorInserter(() => app.workspace.activeEditor?.editor, gateway.reader, gateway.writer);
 	const context: CommandContext = {
 		schemas,
 		propertyTypes,
@@ -129,6 +146,7 @@ export function compose(
 		undoLog,
 		migrationRunner,
 		frontmatter: gateway.frontmatter,
+		reader: gateway.reader,
 		schemaStore,
 		dialogs,
 		createLinkInserter: () => {
@@ -137,15 +155,19 @@ export function compose(
 				editor === undefined
 					? undefined
 					: {
-							insertAtCursor: (text) => {
-								editor.replaceSelection(text);
-								return true;
-							},
+							insertAtCursor: (text) => lineWriter.insertAtCursor(text),
 						},
 				{ writeText: (text) => navigator.clipboard.writeText(text) },
 				notifier,
 			);
 		},
+		logTypes: logs.logTypes,
+		logLineInserter: new LogLineInserter(
+			lineWriter,
+			{ writeText: (text) => navigator.clipboard.writeText(text) },
+			notifier,
+		),
+		clock,
 		notifier,
 		settings,
 		confirm: async (message) =>
@@ -177,8 +199,9 @@ export function compose(
 
 	const lock = EditLock.for(context);
 	const schemaPort = new SchemaPortFlow({
-		porter: new SchemaPorter(schemaStore, schemas),
-		typeCount: () => schemas.list().length,
+		porter: new SchemaPorter(schemaStore, schemas, logs.logTypePorter),
+		entityTypeCount: () => schemas.list().length,
+		logTypeCount: () => logs.logTypes.list().length,
 		copy: (text) => navigator.clipboard.writeText(text),
 		textArea: dialogs.textArea,
 		confirm: context.confirm,
@@ -199,7 +222,39 @@ export function compose(
 		},
 	};
 
+	const logTypeEditing = new LogTypeEditing({
+		store: logs.logTypeStore,
+		registry: logs.logTypes,
+		editor: dialogs.logTypeEditor,
+		notifier,
+		confirm: context.confirm,
+		newId,
+	});
+	const queryCopier = new LogQueryCopier(
+		logs.logTypes,
+		new LogQueryBuilder(),
+		{ writeText: (text) => navigator.clipboard.writeText(text) },
+		notifier,
+	);
+	const logTypeSource: LogTypesSource = {
+		copyQuery: (id) => queryCopier.copy(id),
+		rows: () =>
+			logs.logTypes.list().map((type) => ({
+				id: type.id,
+				name: type.name,
+				isTask: type.isTask,
+				fieldCount: type.schema.properties.length,
+			})),
+		create: async () => void (await lock.run(context, () => logTypeEditing.create())),
+		edit: async (id) => void (await lock.run(context, () => logTypeEditing.edit(id))),
+		remove: async (id) => void (await lock.run(context, () => logTypeEditing.remove(id))),
+	};
+
 	const { api, uri } = composeApi({
+		logTypes: logs.logTypes,
+		propertyTypes,
+		lineWriter,
+		activeFilePath: context.activeFilePath,
 		picker: dialogs.picker,
 		repository,
 		schemas,
@@ -219,12 +274,16 @@ export function compose(
 		keyboard,
 		automation,
 		entityTypes,
+		logTypeEditing: logTypeSource,
 		schemaPort,
 		migrationHistory: undoLog,
 		confirm: context.confirm,
 		status: { typeCount: () => schemas.list().length, templaterEnabled: () => detector.isEnabled(TEMPLATER_ID) },
+		logTypeStore: logs.logTypeStore,
+		logTypes: logs.logTypes,
 		loadTypes: async () => {
 			schemas.load(await schemaStore.loadAll());
+			await logs.loadLogTypes();
 		},
 	};
 }

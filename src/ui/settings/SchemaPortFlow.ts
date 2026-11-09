@@ -4,7 +4,8 @@ import type { TextAreaDialog } from '../contracts';
 
 export interface SchemaPortDeps {
 	readonly porter: Pick<SchemaPorter, 'exportAll' | 'prepare' | 'apply'>;
-	readonly typeCount: () => number;
+	readonly entityTypeCount: () => number;
+	readonly logTypeCount: () => number;
 	readonly copy: (text: string) => Promise<void>;
 	readonly textArea: TextAreaDialog;
 	readonly confirm: (message: string) => Promise<boolean>;
@@ -35,11 +36,15 @@ function summary(plan: ImportPlan): string {
 	if (added.length > 0) parts.push(`Add ${added.length}: ${added.join(', ')}.`);
 	if (replaced.length > 0) parts.push(`Overwrite ${replaced.length}: ${replaced.join(', ')}.`);
 	if (unchanged.length > 0) parts.push(`${unchanged.length} already match.`);
+	const logTypes = plan.logTypeEntries.filter((e) => e.action !== 'unchanged').map((e) => e.type.name);
+	if (logTypes.length > 0) parts.push(`Write ${logTypes.length} log types: ${logTypes.join(', ')}.`);
 	return parts.join(' ');
 }
 
 function describeResult(result: ImportResult): string {
-	return `Imported ${result.added} new and ${result.replaced} overwritten entity types (${result.unchanged} unchanged).`;
+	const base = `Imported ${result.added} new and ${result.replaced} overwritten entity types (${result.unchanged} unchanged).`;
+	if (result.logTypes === undefined) return base;
+	return `${base} Log types: ${result.logTypes.added} new, ${result.logTypes.replaced} overwritten, ${result.logTypes.unchanged} unchanged.`;
 }
 
 /** Export to the clipboard and import from pasted text, with a confirmation before anything is written. */
@@ -48,13 +53,13 @@ export class SchemaPortFlow implements SchemaPortActions {
 
 	async exportToClipboard(): Promise<void> {
 		const { notifier } = this.deps;
-		if (this.deps.typeCount() === 0) {
-			notifier.info('No entity types to export');
+		if (this.deps.entityTypeCount() + this.deps.logTypeCount() === 0) {
+			notifier.info('No entity types or log types to export');
 			return;
 		}
 		try {
 			await this.deps.copy(this.deps.porter.exportAll());
-			notifier.info('Entity types copied to the clipboard');
+			notifier.info('Entity types and log types copied to the clipboard');
 		} catch (error) {
 			notifier.error(`Could not copy the export: ${describeError(error)}`);
 		}
@@ -73,7 +78,8 @@ export class SchemaPortFlow implements SchemaPortActions {
 		if (text === undefined || text.trim() === '') return;
 		try {
 			const plan = await porter.prepare(text);
-			if (plan.entries.every((entry) => entry.action === 'unchanged')) {
+			const entries = [...plan.entries, ...plan.logTypeEntries];
+			if (entries.every((entry) => entry.action === 'unchanged')) {
 				notifier.info('Nothing to import: every entity type already matches');
 				return;
 			}

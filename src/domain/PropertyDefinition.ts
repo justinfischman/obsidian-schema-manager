@@ -11,6 +11,8 @@ export interface PropertyOptions {
 	readonly choices?: readonly string[];
 	/** Entity type id an entity reference points to. */
 	readonly targetEntityTypeId?: string;
+	/** When true the property holds a list; each item is coerced individually (log lines render `a, b`). */
+	readonly multiple?: boolean;
 }
 
 /** One property of a schema. The id is stable; the key is what appears in frontmatter. */

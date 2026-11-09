@@ -1,11 +1,14 @@
 import type { CommandContext } from './commands/CommandContext';
 import type { EntityCreator } from './commands/EntityCreator';
+import { LogLineComposer } from './commands/LogLineComposer';
 import { TypeCommandPruner } from './commands/TypeCommandPruner';
 import { TypeCommandSync, type TypeCommandHost } from './commands/TypeCommandSync';
+import { InlineLogEngine } from './editor/InlineLogEngine';
 import { InlineSuggestEngine } from './editor/InlineSuggestEngine';
 import type { EventBus, Unsubscribe } from './services/EventBus';
 import type { EntitySuggestions } from './services/EntitySuggestions';
 import type { InlineEntityParser } from './services/InlineEntityParser';
+import { InlineLogParser } from './services/InlineLogParser';
 import type { SettingsPatch } from './services/SettingsStore';
 import type { SchemaManagerSettings } from './settings';
 
@@ -17,6 +20,8 @@ export interface KeyboardComposition {
 	readonly creator: EntityCreator;
 	/** Logic behind the inline popup; reads the trigger from settings on every use. */
 	readonly inline: InlineSuggestEngine;
+	/** Logic behind the inline log popup (`!!expense`); reads its trigger from settings on every use. */
+	readonly inlineLog: InlineLogEngine;
 	/**
 	 * Registers the per-type create commands and keeps them in step with the opted-in types and the
 	 * entity types. Returns the function that stops watching and removes the commands.
@@ -50,6 +55,14 @@ export function composeKeyboard(deps: KeyboardDeps): KeyboardComposition {
 			getType: (id) => context.schemas.get(id),
 			listEntities: (typeId) => context.repository.list(typeId),
 			settings: context.settings,
+			notifier: context.notifier,
+		}),
+		inlineLog: new InlineLogEngine({
+			parser: new InlineLogParser(() => context.logTypes.list()),
+			settings: context.settings,
+			getType: (id) => context.logTypes.get(id),
+			compose: (type, description) => new LogLineComposer(context).compose(type, description),
+			insert: (line) => context.logLineInserter.insert(line),
 			notifier: context.notifier,
 		}),
 		startTypeCommands: (host) => {

@@ -20,14 +20,28 @@ export interface NewPropertyInit {
 	readonly options?: PropertyOptions;
 }
 
+/** What is wrong with a non-empty key, or undefined when the key is acceptable. */
+export type KeyRule = (key: string) => string | undefined;
+
+/** Keys that can be written to frontmatter and are not the plugin's own. */
+export const frontmatterKeyRule: KeyRule = (key) => {
+	const unsafe = propertyKeyProblem(key);
+	if (unsafe !== null) return unsafe;
+	return key === RESERVED_PLUGIN_KEY ? `key "${key}" is reserved` : undefined;
+};
+
 /** Editable copy of a schema. Existing properties keep their ids so the diff sees renames, not remove plus add. */
 export class SchemaDraft {
 	private items: PropertyDefinition[];
 
-	/** `newId` supplies ids for added properties and must never repeat. */
+	/**
+	 * `newId` supplies ids for added properties and must never repeat. `keyProblem` judges each non-empty
+	 * key; empty and duplicate keys are always reported.
+	 */
 	constructor(
 		private readonly original: Schema,
 		private readonly newId: () => string,
+		private readonly keyProblem: KeyRule = frontmatterKeyRule,
 	) {
 		this.items = [...original.properties];
 	}
@@ -74,6 +88,14 @@ export class SchemaDraft {
 		this.update(id, { options });
 	}
 
+	/** Turns list values on or off; the key is removed when off so the stored options stay clean. */
+	setMultiple(id: string, multiple: boolean): void {
+		const options: { -readonly [K in keyof PropertyOptions]: PropertyOptions[K] } = { ...this.find(id).options };
+		if (multiple) options.multiple = true;
+		else delete options.multiple;
+		this.update(id, { options });
+	}
+
 	/** Changes the property type. The default and options belong to the old type, so they are reset. */
 	retype(id: string, typeId: string, options: PropertyOptions = {}): void {
 		if (this.find(id).typeId === typeId) return;
@@ -102,9 +124,8 @@ export class SchemaDraft {
 				found.push({ propertyId: p.id, message: 'Key is required' });
 				continue;
 			}
-			const unsafe = propertyKeyProblem(p.key);
-			if (unsafe) found.push({ propertyId: p.id, message: unsafe });
-			else if (p.key === RESERVED_PLUGIN_KEY) found.push({ propertyId: p.id, message: `key "${p.key}" is reserved` });
+			const unsafe = this.keyProblem(p.key);
+			if (unsafe !== undefined) found.push({ propertyId: p.id, message: unsafe });
 			if (seen.has(p.key)) found.push({ propertyId: p.id, message: `key "${p.key}" is used more than once` });
 			else seen.set(p.key, p.id);
 		}

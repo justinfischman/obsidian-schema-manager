@@ -4,6 +4,7 @@ import { QuickCreateEntityCommand } from './quickCreateEntity';
 import type { Command, CommandContext } from './CommandContext';
 import { EditEntityTypeCommand } from './editEntityType';
 import { InsertEntityLinkCommand } from './insertEntityLink';
+import { InsertLogLineCommand } from './insertLogLine';
 import { ManageEntityTypesCommand } from './manageEntityTypes';
 import { OpenBaseCommand } from './openBase';
 import { OpenEntityBaseCommand } from './openEntityBase';
@@ -12,6 +13,7 @@ import { RegenerateBasesCommand } from './regenerateBases';
 import { SyncTemplatesCommand } from './syncTemplates';
 import { UndoLastMigrationCommand } from './undoLastMigration';
 import { ValidateEntitiesCommand } from './validateEntities';
+import { ValidateLogLinesCommand } from './validateLogLines';
 
 /** The part of an Obsidian plugin the registry needs; keeps this module free of `obsidian`. */
 export interface CommandHost {
@@ -30,6 +32,7 @@ export class CommandRegistry {
 		return [
 			new OpenEntityCommand(c),
 			new InsertEntityLinkCommand(c),
+			new InsertLogLineCommand(c),
 			new CreateEntityCommand(c, this.creator),
 			new QuickCreateEntityCommand(c, this.creator),
 			new EditEntityTypeCommand(c),
@@ -39,6 +42,7 @@ export class CommandRegistry {
 			new OpenBaseCommand(c),
 			new OpenEntityBaseCommand(c),
 			new ValidateEntitiesCommand(c),
+				new ValidateLogLinesCommand(c),
 			new UndoLastMigrationCommand(c),
 		];
 	}

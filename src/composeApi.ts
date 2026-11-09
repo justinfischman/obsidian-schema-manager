@@ -1,6 +1,9 @@
 import { PublicApi, type ApiMentions, type ApiPicker, type ApiRepository, type ApiTemplates } from './api/PublicApi';
 import { UriHandler, type UriTargets } from './api/UriHandler';
 import type { EntityRef } from './domain/EntityRef';
+import type { ApiLogTypes } from './api/LogLineApi';
+import type { PropertyTypeRegistry } from './domain/properties/PropertyTypeRegistry';
+import type { LineInserter } from './ports/LineInserter';
 import type { Notifier } from './ports/Notifier';
 import type { SchemaManagerSettings } from './settings';
 import type { SchemaRegistry } from './services/SchemaRegistry';
@@ -16,6 +19,11 @@ export interface ApiCompositionDeps {
 	readonly notifier: Notifier;
 	readonly confirm: (message: string) => Promise<boolean>;
 	readonly openFile: (path: string) => Promise<void>;
+	readonly logTypes: ApiLogTypes;
+	readonly propertyTypes: PropertyTypeRegistry;
+	/** Where log lines are written. */
+	readonly lineWriter: LineInserter;
+	readonly activeFilePath: () => string | undefined;
 	/** Opens the schema editor for an entity type id. */
 	readonly editSchema: (typeId: string) => Promise<void>;
 }
@@ -55,11 +63,18 @@ export function composeApi(deps: ApiCompositionDeps): ApiComposition {
 		templates: deps.templates,
 		mentions: deps.mentions,
 		openFile: deps.openFile,
+		logLines: {
+			logTypes: deps.logTypes,
+			propertyTypes: deps.propertyTypes,
+			writer: deps.lineWriter,
+			activeFilePath: deps.activeFilePath,
+		},
 	});
 	const targets: UriTargets = {
 		pickEntities: (typeId, query) => api.pickEntities(typeId, query),
 		createEntity: (typeId, name, templatePath) => api.createEntity(typeId, name, templatePath),
 		openEntity: (typeId, name) => api.openEntity(typeId, name),
+		appendLogLine: (typeId, text, fields, options) => api.appendLogLineFromText(typeId, text, fields, options),
 		showSchema: async (typeId) => {
 			api.getSchema(typeId);
 			await deps.editSchema(typeId);

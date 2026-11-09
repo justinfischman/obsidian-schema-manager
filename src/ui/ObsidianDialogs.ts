@@ -1,4 +1,5 @@
 import type { App } from 'obsidian';
+import type { LogType } from '../domain/logs/LogType';
 import type { EntityRef } from '../domain/EntityRef';
 import type { EntityType } from '../domain/EntityType';
 import type { SchemaDiff } from '../domain/SchemaDiff';
@@ -10,6 +11,8 @@ import type {
 	EntityEditDialog,
 	EntityPickerDialog,
 	EntityPickerOptions,
+	LogLineDialog,
+	LogTypeEditorDialog,
 	MigrationConfirmation,
 	MigrationPreviewDialog,
 	PromptDialog,
@@ -20,6 +23,8 @@ import type {
 import type { EntitySuggestions } from '../services/EntitySuggestions';
 import type { InlineEntityParser } from '../services/InlineEntityParser';
 import type { SchemaEditorTarget } from './SchemaEditorModal';
+import type { LogLineFormContext } from './state/LogLineFormState';
+import type { LogTypeDraft } from './state/LogTypeDraft';
 import type { PickerResult } from './state/PickerState';
 
 export type RemovedPolicySetting = 'keep' | 'delete' | 'ask';
@@ -56,7 +61,7 @@ export class ObsidianDialogs {
 				import('./EntityEditModal'),
 				import('./fields/createFieldRenderers'),
 			]);
-			const modal = new EntityEditModal(this.deps.app, this.deps.propertyTypes, createFieldRenderers(this.deps.list));
+			const modal = new EntityEditModal(this.deps.app, this.deps.propertyTypes, createFieldRenderers(this.deps.list, this.deps.app));
 			return modal.edit(type, initial);
 		},
 	};
@@ -94,6 +99,23 @@ export class ObsidianDialogs {
 			const { QuickCreateModal } = await import('./QuickCreateModal');
 			const { parser, suggestions, targets, list } = this.deps;
 			return new QuickCreateModal(this.deps.app, { parser, suggestions, types: targets, list }).ask();
+		},
+	};
+
+	readonly logLine: LogLineDialog = {
+		compose: async (type: LogType, context: LogLineFormContext) => {
+			const [{ LogLineModal }, { createFieldRenderers }] = await Promise.all([
+				import('./LogLineModal'),
+				import('./fields/createFieldRenderers'),
+			]);
+			return new LogLineModal(this.deps.app, this.deps.propertyTypes, createFieldRenderers(this.deps.list, this.deps.app)).compose(type, context);
+		},
+	};
+
+	readonly logTypeEditor: LogTypeEditorDialog = {
+		edit: async (draft: LogTypeDraft) => {
+			const { LogTypeEditorModal } = await import('./LogTypeEditorModal');
+			return new LogTypeEditorModal(this.deps.app, this.deps.propertyTypes, this.deps.targets()).edit(draft);
 		},
 	};
 

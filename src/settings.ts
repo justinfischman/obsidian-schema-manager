@@ -19,6 +19,8 @@ export interface SchemaManagerSettings {
 	readonly confirmUriMutations: boolean;
 	/** Text that starts inline entity creation, as in `@@book:Dune`. See `inlineTriggerProblem`. */
 	readonly inlineTrigger: string;
+	/** Text that starts an inline log line, as in `!!expense`. Never equal to, or overlapping, `inlineTrigger`. */
+	readonly logTrigger: string;
 	/** Vault folder that contains every entity type folder. Blank means the vault root. Notes are never moved when it changes. */
 	readonly entitiesRoot: string;
 	/** Ids of entity types that get their own "Create <Name>" command. */
@@ -36,6 +38,7 @@ export const DEFAULT_SETTINGS: SchemaManagerSettings = {
 	allowUriMutations: false,
 	confirmUriMutations: true,
 	inlineTrigger: '@@',
+	logTrigger: '!!',
 	entitiesRoot: '',
 	typeCommandIds: [],
 };
@@ -48,10 +51,41 @@ export function inlineTriggerProblem(trigger: string): string | null {
 	return null;
 }
 
+/** Used for the log trigger when the stored one and the default both overlap the entity trigger. */
+const FALLBACK_LOG_TRIGGER = '&&';
+
+/** True when typing one trigger could also be read as the other: equal, or one starts the other. */
+export function triggersOverlap(a: string, b: string): boolean {
+	return a.startsWith(b) || b.startsWith(a);
+}
+
+/** Returns why `trigger` cannot start an inline log line, or null. It must be valid and not overlap the entity trigger. */
+export function logTriggerProblem(trigger: string, entityTrigger: string): string | null {
+	const problem = inlineTriggerProblem(trigger);
+	if (problem !== null) return problem;
+	return triggersOverlap(trigger, entityTrigger)
+		? `It must differ from the inline trigger ${entityTrigger} and not start with it or be started by it.`
+		: null;
+}
+
+/** Returns why `trigger` cannot be the entity trigger next to `logTrigger`, or null. */
+export function inlineTriggerClash(trigger: string, logTrigger: string): string | null {
+	return triggersOverlap(trigger, logTrigger)
+		? `It must differ from the log trigger ${logTrigger} and not start with it or be started by it.`
+		: null;
+}
+
 function trigger(value: unknown): string {
 	return typeof value === 'string' && inlineTriggerProblem(value) === null
 		? value
 		: DEFAULT_SETTINGS.inlineTrigger;
+}
+
+function logTrigger(value: unknown, entityTrigger: string): string {
+	if (typeof value === 'string' && logTriggerProblem(value, entityTrigger) === null) return value;
+	return logTriggerProblem(DEFAULT_SETTINGS.logTrigger, entityTrigger) === null
+		? DEFAULT_SETTINGS.logTrigger
+		: FALLBACK_LOG_TRIGGER;
 }
 
 function root(value: unknown): string {
@@ -95,6 +129,7 @@ export function loadSettings(raw: unknown): SchemaManagerSettings {
 	const data = migrate(raw);
 	const key = data.entityTypeKey;
 	const batch = data.migrationBatchSize;
+	const inlineTrigger = trigger(data.inlineTrigger);
 	return {
 		settingsVersion,
 		entityTypeKey:
@@ -108,7 +143,8 @@ export function loadSettings(raw: unknown): SchemaManagerSettings {
 		regenerateBasesOnChange: flag(data.regenerateBasesOnChange, DEFAULT_SETTINGS.regenerateBasesOnChange),
 		allowUriMutations: flag(data.allowUriMutations, DEFAULT_SETTINGS.allowUriMutations),
 		confirmUriMutations: flag(data.confirmUriMutations, DEFAULT_SETTINGS.confirmUriMutations),
-		inlineTrigger: trigger(data.inlineTrigger),
+		inlineTrigger,
+		logTrigger: logTrigger(data.logTrigger, inlineTrigger),
 		entitiesRoot: root(data.entitiesRoot),
 		typeCommandIds: typeIds(data.typeCommandIds),
 		templateEngine: pick(data.templateEngine, ENGINES, DEFAULT_SETTINGS.templateEngine),

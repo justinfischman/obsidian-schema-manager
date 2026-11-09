@@ -1,15 +1,11 @@
 import type { EntityRef } from '../domain/EntityRef';
+import type { EditorTarget } from '../ports/LineInserter';
 import type { Notifier } from '../ports/Notifier';
 
 export type LinkSeparator = 'newline' | 'comma' | 'bullet-list';
 
 export interface Clipboard {
 	writeText(text: string): Promise<void>;
-}
-
-export interface EditorTarget {
-	/** Inserts text at the cursor; returns false when there is no active editor. */
-	insertAtCursor(text: string): boolean;
 }
 
 export function formatLink(ref: EntityRef): string {

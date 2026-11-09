@@ -9,6 +9,11 @@ Automated tests use fakes; none of the items below has been tried in Obsidian ye
 - [ ] Enter on an existing entity inserts a `[[path|name]]` link; Enter on Create makes the note and inserts the link.
 - [ ] Known: Enter picks the first item, not Create (move down to it); text edited during create means no link is inserted.
 - [ ] `a@@book:x`, an unknown type and `@@book:x]]` show no popup.
+- [ ] With log types defined, type `!!` in a note: a popup lists the log types; `!!exp` narrows it; tap or press enter on one and the Insert log line form opens (also on a phone).
+- [ ] `!!expense Lunch at noon` opens the form with the description filled; submitting removes the typed text and inserts the line on a line of its own where the trigger was (after text typed before it too). Cancelling the form leaves `!!expense Lunch at noon` as typed.
+- [ ] With no log types, `!!` shows no popup. `a!!`, `!!` after a line break and `[[x!!y]]` show none either.
+- [ ] Settings → Keyboard entry → Log trigger: change to `;;` and `;;exp` works at once; `!`, `a b` and `a:` are rejected with a message and not saved.
+- [ ] Setting the Log trigger to the Inline trigger (or `@@@`) is rejected with a message, and so is setting the Inline trigger to the Log trigger.
 - [ ] Settings → Keyboard entry → Inline trigger: change to `;;` and `;;book:Dune` works at once; `@`, `a b` and `a:` are rejected with a message and not saved.
 - [ ] **Quick create entity**: type `book:Dune`, Enter creates and opens the note; a new name has Create highlighted; Esc cancels; an existing name opens it; Tab on a type completes `book:`.
 - [ ] Bind a hotkey to **Quick create entity** in Settings → Hotkeys and run it.
@@ -55,6 +60,19 @@ Automated tests use fakes; none of the items below has been tried in Obsidian ye
 - [ ] Toggling the setting takes effect without reloading the plugin.
 - [ ] `app.plugins.plugins['schema-manager'].api.getSchema('<id>')` works from the developer console.
 
+## Log types ([ADR 0007](decisions/0007-log-types.md))
+- [ ] **Settings → Log types → Add log type**: create an `expense` type (task lines on, a number `cost`, a checkbox `paid`). The editor shows the three warnings (new lines only, no migration or backup, task option fixed).
+- [ ] **Insert log line** with the cursor in a note: the form opens, and the line `- [ ] desc [logType:: expense] [cost:: 42]` appears at the cursor. An unchecked `paid` is omitted; checked writes `[paid:: true]`.
+- [ ] With text selected, **Insert log line** keeps the selected text and puts the line on a new line after it.
+- [ ] In a note named `YYYY-MM-DD.md` no `[date::]` is added; in another note one is written. Inserting never creates a note or folder.
+- [ ] With no editor open (for example only the graph view), **Insert log line** copies the line to the clipboard and shows a notice.
+- [ ] Shortcut or browser: `obsidian://schema-manager?op=log&type=expense&text=Lunch&cost=12&note=Daily/2026-11-08.md` with mutations off is refused; on with confirm shows the dialog; Allow appends the line to the existing note.
+- [ ] A link with a missing note, a `.json` path, a hidden-folder path or a `..` path is refused and creates nothing.
+- [ ] A list field set as `people=A\,B,C` through a link gives two items (`A,B` and `C`).
+- [ ] **Validate log lines** reports a hand-edited bad line (unknown field, bad number, wrong type id) and changes no note; with none bad it reports "no problems".
+- [ ] Unverified: **Copy query** on a type with a person and an amount field copies Dataview blocks; paste them into a note and confirm each renders in Dataview (`FLATTEN file.lists`, `L.key` inline fields, grouping on a combined key). Fix `LogQueryBuilder` if Dataview rejects a form.
+- [ ] Export, then import in another vault: log types come back; a corrupt log type file in `.schema-manager/logtypes/` is reported at startup and the others load.
+
 ## Schema editor paths
 - [ ] Edit an entity type, type `Library/Books.base` in **Base path** and save: the file appears and **Open entity base** opens it; an unsafe path such as `../x` shows an inline message and blocks save; Tab reaches both path fields and Ctrl/Cmd+Enter saves.
 - [ ] Edit an entity type with a blank **Base path**: the placeholder shows `<folder>/<Type name>.base` and follows the folder field; saving creates that file, and **Open entity base** opens it.
@@ -73,3 +91,6 @@ The full lists are in [ADR 0002](decisions/0002-base-format.md) and [ADR 0003](d
 
 ## Large vault
 - [ ] With about 5,000 notes: startup is not noticeably slower, the picker opens quickly, and a rename migration completes in batches without freezing the app.
+
+## Log types
+- [ ] In a log type editor, turn on **Allow several values** for an entity reference field and a text field; **Insert log line** shows a search box with removable chips (type to filter, pick to add, Backspace or the x to remove) and a comma-separated box, and the line contains `a, b` lists.
