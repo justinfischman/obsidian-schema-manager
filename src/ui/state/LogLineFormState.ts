@@ -11,6 +11,8 @@ export interface LogLineFormContext {
 	readonly noteDate?: string;
 	/** Date the date input starts with (today) when the type and the note supply none. */
 	readonly defaultDate?: string;
+	/** Text the description input starts with, for example typed after the inline log trigger. */
+	readonly description?: string;
 }
 
 export type LogLineSubmitResult =
@@ -34,7 +36,7 @@ export interface LogLineHeadFields {
  */
 export class LogLineFormState {
 	private readonly form: FormState;
-	private description = '';
+	private description: string;
 	private date: string;
 	private checked = false;
 	private errorsByKey: Record<string, string> = {};
@@ -50,6 +52,7 @@ export class LogLineFormState {
 			registry,
 		);
 		this.date = context.defaultDate ?? '';
+		this.description = context.description ?? '';
 	}
 
 	head(): LogLineHeadFields {

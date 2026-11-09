@@ -73,3 +73,15 @@ describe('LogLineFormState', () => {
 		expect(form.error('description')).toContain('cannot contain');
 	});
 });
+
+describe('LogLineFormState list input', () => {
+	it('passes list input to the formatter as an array', () => {
+		const form = new LogLineFormState(notesType(), registry, { noteDate: '2026-03-04' });
+		form.setDescription('Shopping');
+		form.setValue('items', ['milk', 'eggs']);
+		const result = form.submit();
+		expect(result.ok).toBe(true);
+		expect(result.ok && result.line).toContain('[items:: milk, eggs]');
+		expect(form.fields().find((f) => f.key === 'items')?.multiple).toBe(true);
+	});
+});

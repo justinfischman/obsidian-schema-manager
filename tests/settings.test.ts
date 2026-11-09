@@ -1,6 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import { CONFIG_FOLDER } from '../src/services/safePaths';
-import { DEFAULT_SETTINGS, inlineTriggerProblem, loadSettings, settingsVersion } from '../src/settings';
+import {
+	DEFAULT_SETTINGS,
+	inlineTriggerClash,
+	inlineTriggerProblem,
+	loadSettings,
+	logTriggerProblem,
+	settingsVersion,
+	triggersOverlap,
+} from '../src/settings';
 
 describe('loadSettings', () => {
 	it.each([undefined, null, 'x', 5, []])('returns defaults for %j', (raw) => {
@@ -18,7 +26,8 @@ describe('loadSettings', () => {
 			regenerateBasesOnChange: false,
 			allowUriMutations: true,
 			confirmUriMutations: false,
-			inlineTrigger: '!!',
+			inlineTrigger: '==',
+			logTrigger: '??',
 			entitiesRoot: 'Library/Notes',
 			typeCommandIds: ['book'],
 		};
@@ -119,6 +128,37 @@ describe('loadSettings', () => {
 		expect(inlineTriggerProblem('@ @')).toMatch(/whitespace/);
 		expect(inlineTriggerProblem('[[')).toMatch(/\[/);
 		expect(inlineTriggerProblem('@@')).toBeNull();
+	});
+
+	it('defaults the log trigger to !! and keeps a valid one', () => {
+		expect(DEFAULT_SETTINGS.logTrigger).toBe('!!');
+		expect(loadSettings({}).logTrigger).toBe('!!');
+		expect(loadSettings({ logTrigger: '??' }).logTrigger).toBe('??');
+	});
+
+	it.each(['', '!', '!!!!!', '! !', '[[', 'a:', 42, null])('falls back to !! for the log trigger %j', (value) => {
+		expect(loadSettings({ logTrigger: value }).logTrigger).toBe('!!');
+	});
+
+	it.each(['@@', '@@@', '@@@@'])('does not keep a log trigger that overlaps the entity trigger (%j)', (value) => {
+		expect(loadSettings({ logTrigger: value }).logTrigger).toBe('!!');
+	});
+
+	it('uses a fallback log trigger when the entity trigger is the default log trigger', () => {
+		const result = loadSettings({ inlineTrigger: '!!' });
+		expect(result.inlineTrigger).toBe('!!');
+		expect(result.logTrigger).toBe('&&');
+	});
+
+	it('explains why a log trigger is invalid or clashes', () => {
+		expect(logTriggerProblem('!', '@@')).toMatch(/2 to 4/);
+		expect(logTriggerProblem('@@', '@@')).toMatch(/differ/);
+		expect(logTriggerProblem('@@@', '@@')).toMatch(/differ/);
+		expect(logTriggerProblem('!!', '@@')).toBeNull();
+		expect(inlineTriggerClash('!!', '!!')).toMatch(/log trigger/);
+		expect(inlineTriggerClash('@@', '!!')).toBeNull();
+		expect(triggersOverlap('@@', '@@@')).toBe(true);
+		expect(triggersOverlap('@@', '!!')).toBe(false);
 	});
 
 	it('keeps unique non-empty string type ids and drops everything else', () => {
