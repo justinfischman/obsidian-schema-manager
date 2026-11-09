@@ -68,7 +68,7 @@ export class LogLineApi {
 		const line = this.format(typeId, input, notePath);
 		if (notePath !== undefined) {
 			await this.deps.writer.appendToNote(notePath, line);
-		} else if (!this.deps.writer.insertAtCursor(line)) {
+		} else if (!this.deps.writer.insertLineAtCursor(line)) {
 			throw new ApiError('No note given and no active editor to add the line to');
 		}
 		return line;

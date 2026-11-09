@@ -157,6 +157,7 @@ export function createFixture(types: readonly EntityType[] = [bookType()]): Comm
 		logLineInserter: new LogLineInserter(
 			{
 				insertAtCursor: (text) => (state.hasEditor ? (inserted.push(text), true) : false),
+				insertLineAtCursor: (text) => (state.hasEditor ? (inserted.push(text), true) : false),
 				appendToNote: async () => undefined,
 			},
 			{ writeText: async (text) => void clipboard.push(text) },

@@ -9,6 +9,7 @@ function setup(hasEditor: boolean, clipboardFails = false) {
 	const inserter = new LogLineInserter(
 		{
 			insertAtCursor: (text) => (hasEditor ? (inserted.push(text), true) : false),
+			insertLineAtCursor: (text) => (hasEditor ? (inserted.push(text), true) : false),
 			appendToNote: async () => undefined,
 		},
 		{

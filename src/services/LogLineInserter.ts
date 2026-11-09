@@ -11,7 +11,7 @@ export class LogLineInserter {
 	) {}
 
 	async insert(line: string): Promise<void> {
-		if (this.inserter.insertAtCursor(line)) return;
+		if (this.inserter.insertLineAtCursor(line)) return;
 		try {
 			await this.clipboard.writeText(line);
 			this.notifier.info('No active editor. Log line copied to the clipboard.');

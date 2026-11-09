@@ -155,10 +155,7 @@ export function compose(
 				editor === undefined
 					? undefined
 					: {
-							insertAtCursor: (text) => {
-								editor.replaceSelection(text);
-								return true;
-							},
+							insertAtCursor: (text) => lineWriter.insertAtCursor(text),
 						},
 				{ writeText: (text) => navigator.clipboard.writeText(text) },
 				notifier,

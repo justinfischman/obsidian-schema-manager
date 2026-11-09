@@ -9,6 +9,10 @@ export class FakeLineWriter implements LineInserter {
 	hasEditor = true;
 
 	insertAtCursor(text: string): boolean {
+		return this.insertLineAtCursor(text);
+	}
+
+	insertLineAtCursor(text: string): boolean {
 		if (!this.hasEditor) return false;
 		this.inserted.push(text);
 		return true;

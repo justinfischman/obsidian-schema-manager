@@ -14,6 +14,10 @@ class FakeEditor implements ActiveEditor {
 		return { line: 0, ch: this.to };
 	}
 
+	getLine(): string {
+		return this.text;
+	}
+
 	setCursor(position: { readonly line: number; readonly ch: number }): void {
 		this.from = position.ch;
 		this.to = position.ch;
@@ -46,6 +50,30 @@ describe('ObsidianEditorInserter.insertAtCursor', () => {
 
 	it('returns false when no editor is active', () => {
 		expect(setup(undefined).inserter.insertAtCursor('x')).toBe(false);
+	});
+});
+
+describe('ObsidianEditorInserter.insertLineAtCursor', () => {
+	it('starts a new line after a selection so the line is a list item', () => {
+		const editor = new FakeEditor('keepme', 0, 6);
+		expect(setup(editor).inserter.insertLineAtCursor('- x')).toBe(true);
+		expect(editor.text).toBe('keepme\n- x');
+	});
+
+	it('starts a new line when the cursor follows other text', () => {
+		const editor = new FakeEditor('hello', 5, 5);
+		setup(editor).inserter.insertLineAtCursor('- x');
+		expect(editor.text).toBe('hello\n- x');
+	});
+
+	it('inserts in place on an empty line', () => {
+		const editor = new FakeEditor('', 0, 0);
+		setup(editor).inserter.insertLineAtCursor('- x');
+		expect(editor.text).toBe('- x');
+	});
+
+	it('returns false when no editor is active', () => {
+		expect(setup(undefined).inserter.insertLineAtCursor('x')).toBe(false);
 	});
 });
 
