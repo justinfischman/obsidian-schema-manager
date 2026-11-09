@@ -244,3 +244,4 @@ Exit criteria: every item in `docs/manual-test-checklist.md` for log types is ti
 ## Log
 
 - 2026-11-08: Plan written. No phase started.
+- 2026-11-09: Phases 1-8 complete (Phase 8 in the vault copy only). Phase 9 manual checks pending. Fixed the entity link inserter to keep selected text (src/compose.ts).
