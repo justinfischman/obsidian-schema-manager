@@ -16,4 +16,6 @@ export interface FieldRenderContext {
 export interface FieldRenderer {
 	readonly kind: FieldKind;
 	render(context: FieldRenderContext): void;
+	/** Draws the field as a list input; used when the field allows several values. Absent: the registry's list fallback is used. */
+	renderMultiple?(context: FieldRenderContext): void;
 }

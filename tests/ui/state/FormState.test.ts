@@ -88,3 +88,27 @@ describe('FormState', () => {
 		expect(() => new FormState(typeOf(def('a')), registry()).setValue('nope', 'x')).toThrow(/Unknown/);
 	});
 });
+
+describe('FormState list fields', () => {
+	it('flags multiple only for kinds that can be lists and coerces each item', () => {
+		const form = new FormState(
+			typeOf(
+				def('tags', { options: { multiple: true } }),
+				def('ranks', { typeId: 'number', options: { multiple: true } }),
+				def('one'),
+			),
+			registry(),
+		);
+		expect(form.fields().map((f) => f.multiple)).toEqual([true, true, false]);
+		form.setValue('tags', ['a', 'b']);
+		form.setValue('ranks', ['1', '2']);
+		expect(form.submit()).toEqual({ ok: true, values: { tags: ['a', 'b'], ranks: [1, 2], one: null } });
+	});
+
+	it('reports an invalid list item on its field', () => {
+		const form = new FormState(typeOf(def('ranks', { typeId: 'number', options: { multiple: true } })), registry());
+		form.setValue('ranks', ['1', 'x']);
+		expect(form.submit().ok).toBe(false);
+		expect(form.fields()[0]?.error).not.toBeNull();
+	});
+});

@@ -104,3 +104,41 @@ If your plugin does not need CSS, delete this file.
 	padding: 0;
 	border: none;
 }
+
+.schema-manager-chips {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: var(--size-2-2);
+	min-width: 12em;
+	padding: var(--size-2-2);
+	border: 1px solid var(--background-modifier-border);
+	border-radius: var(--radius-s);
+}
+
+.schema-manager-chip {
+	display: flex;
+	align-items: center;
+	gap: var(--size-2-1);
+	padding: 0 var(--size-2-2);
+	border-radius: var(--radius-s);
+	background: var(--background-modifier-hover);
+}
+
+.schema-manager-chip-remove {
+	display: flex;
+	align-items: center;
+	min-width: var(--size-4-6);
+	min-height: var(--size-4-6);
+	padding: 0;
+	box-shadow: none;
+	background: transparent;
+}
+
+.schema-manager-chips-input {
+	flex: 1 1 8em;
+	min-width: 6em;
+	border: none;
+	box-shadow: none;
+	background: transparent;
+}

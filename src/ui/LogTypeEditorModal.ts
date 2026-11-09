@@ -3,6 +3,7 @@ import type { PropertyDefinition } from '../domain/PropertyDefinition';
 import type { PropertyTypeRegistry } from '../domain/properties/PropertyTypeRegistry';
 import type { LogType } from '../domain/logs/LogType';
 import type { LogTypeEditorDialog } from './contracts';
+import { supportsMultipleValues } from './fields/listKinds';
 import { ModalKeyboard } from './ModalKeyboard';
 import type { SchemaEditorTarget } from './SchemaEditorModal';
 import type { LogTypeDraft } from './state/LogTypeDraft';
@@ -133,9 +134,18 @@ export class LogTypeEditorModal extends Modal implements LogTypeEditorDialog {
 					fields.retype(field.id, v);
 					this.render();
 				});
-			})
-			.addToggle((t) => t.setTooltip('Required').setValue(field.required).onChange((v) => fields.setRequired(field.id, v)));
+			});
+		new Setting(box)
+			.setName('Required')
+			.setDesc('A line cannot be added without a value.')
+			.addToggle((t) => t.setValue(field.required).onChange((v) => fields.setRequired(field.id, v)));
 		this.renderFieldOptions(box, draft, field);
+		if (supportsMultipleValues(this.registry.get(field.typeId).fieldDescriptor(field).kind)) {
+			new Setting(box)
+				.setName('Allow several values')
+				.setDesc('Store a list instead of one value.')
+				.addToggle((t) => t.setValue(field.options.multiple === true).onChange((v) => fields.setMultiple(field.id, v)));
+		}
 		new Setting(box)
 			.addButton((b) =>
 				b.setIcon('arrow-up').setTooltip('Move up').onClick(() => {

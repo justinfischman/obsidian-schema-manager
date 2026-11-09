@@ -97,3 +97,20 @@ describe('SchemaDraft', () => {
 		expect(original.properties).toHaveLength(1);
 	});
 });
+
+describe('SchemaDraft multiple', () => {
+	it('sets and clears multiple without leaving the key behind', () => {
+		const d = draft(def('a', { options: { choices: ['x'] } }));
+		d.setMultiple('a', true);
+		expect(d.properties()[0]?.options).toEqual({ choices: ['x'], multiple: true });
+		d.setMultiple('a', false);
+		expect(d.properties()[0]?.options).toEqual({ choices: ['x'] });
+		expect('multiple' in (d.properties()[0]?.options ?? {})).toBe(false);
+	});
+
+	it('drops multiple when the field is retyped', () => {
+		const d = draft(def('a', { options: { multiple: true } }));
+		d.retype('a', 'number');
+		expect(d.properties()[0]?.options).toEqual({});
+	});
+});

@@ -88,6 +88,14 @@ export class SchemaDraft {
 		this.update(id, { options });
 	}
 
+	/** Turns list values on or off; the key is removed when off so the stored options stay clean. */
+	setMultiple(id: string, multiple: boolean): void {
+		const options: { -readonly [K in keyof PropertyOptions]: PropertyOptions[K] } = { ...this.find(id).options };
+		if (multiple) options.multiple = true;
+		else delete options.multiple;
+		this.update(id, { options });
+	}
+
 	/** Changes the property type. The default and options belong to the old type, so they are reset. */
 	retype(id: string, typeId: string, options: PropertyOptions = {}): void {
 		if (this.find(id).typeId === typeId) return;

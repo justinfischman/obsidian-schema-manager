@@ -1,7 +1,10 @@
+import type { App } from 'obsidian';
 import type { EntityRef } from '../../domain/EntityRef';
 import { createFieldSetting } from './fieldSetting';
 import type { FieldKind, FieldRenderContext, FieldRenderer } from './FieldRenderer';
 import { buildReferenceOptions } from './ReferenceOptions';
+import { ReferenceChipsInput } from './ReferenceChipsInput';
+import { ReferenceListState } from '../state/ReferenceListState';
 
 /** Lists the entities of one type, as `EntityRepository.list` does. */
 export type EntityLister = (typeId: string) => Promise<readonly EntityRef[]>;
@@ -10,7 +13,10 @@ export type EntityLister = (typeId: string) => Promise<readonly EntityRef[]>;
 export class EntityReferenceFieldRenderer implements FieldRenderer {
 	readonly kind: FieldKind = 'entityReference';
 
-	constructor(private readonly list: EntityLister) {}
+	constructor(
+		private readonly list: EntityLister,
+		private readonly app: App,
+	) {}
 
 	render(context: FieldRenderContext): void {
 		const { field } = context;
@@ -33,5 +39,23 @@ export class EntityReferenceFieldRenderer implements FieldRenderer {
 				})
 				.catch(() => undefined);
 		});
+	}
+
+	/** Chips with a search box; the target type's entities load asynchronously and chosen values stay even if unlisted. */
+	renderMultiple(context: FieldRenderContext): void {
+		const { field } = context;
+		const target = field.descriptor.targetEntityTypeId;
+		const state = new ReferenceListState(
+			Array.isArray(field.raw) ? field.raw.filter((v): v is string => typeof v === 'string') : [],
+		);
+		const setting = createFieldSetting(context);
+		const input = new ReferenceChipsInput(this.app, setting.controlEl, state, (values) => context.onChange(values));
+		if (target === undefined) return;
+		void this.list(target)
+			.then((refs) => {
+				state.setOptions(buildReferenceOptions(refs, null));
+				input.draw();
+			})
+			.catch(() => undefined);
 	}
 }

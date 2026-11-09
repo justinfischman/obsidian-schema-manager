@@ -4,7 +4,10 @@ import type { FieldKind, FieldRenderContext, FieldRenderer } from './FieldRender
 export class FieldRendererRegistry {
 	private readonly renderers = new Map<FieldKind, FieldRenderer>();
 
-	constructor(renderers: readonly FieldRenderer[] = []) {
+	constructor(
+		renderers: readonly FieldRenderer[] = [],
+		private readonly listFallback?: FieldRenderer,
+	) {
 		for (const renderer of renderers) this.register(renderer);
 	}
 
@@ -20,6 +23,15 @@ export class FieldRendererRegistry {
 	}
 
 	render(context: FieldRenderContext): void {
-		this.get(context.field.descriptor.kind).render(context);
+		const renderer = this.get(context.field.descriptor.kind);
+		if (!context.field.multiple) {
+			renderer.render(context);
+		} else if (renderer.renderMultiple) {
+			renderer.renderMultiple(context);
+		} else if (this.listFallback) {
+			this.listFallback.render(context);
+		} else {
+			renderer.render(context);
+		}
 	}
 }

@@ -61,7 +61,7 @@ export class ObsidianDialogs {
 				import('./EntityEditModal'),
 				import('./fields/createFieldRenderers'),
 			]);
-			const modal = new EntityEditModal(this.deps.app, this.deps.propertyTypes, createFieldRenderers(this.deps.list));
+			const modal = new EntityEditModal(this.deps.app, this.deps.propertyTypes, createFieldRenderers(this.deps.list, this.deps.app));
 			return modal.edit(type, initial);
 		},
 	};
@@ -108,7 +108,7 @@ export class ObsidianDialogs {
 				import('./LogLineModal'),
 				import('./fields/createFieldRenderers'),
 			]);
-			return new LogLineModal(this.deps.app, this.deps.propertyTypes, createFieldRenderers(this.deps.list)).compose(type, context);
+			return new LogLineModal(this.deps.app, this.deps.propertyTypes, createFieldRenderers(this.deps.list, this.deps.app)).compose(type, context);
 		},
 	};
 
